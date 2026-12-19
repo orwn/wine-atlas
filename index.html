@@ -861,7 +861,14 @@ function filter(){
 }
 search.oninput=()=>{rememberView();filter()}
 $('quiz').onclick=()=>{if(rows.length){rememberView();current=rows[Math.floor(Math.random()*rows.length)];hidden=true;if(mode!=='all'&&current.level!=mode)mode=$('scale').value='all';show();zoomTo(current)}}
-for(let [id,d] of [['next',1],['prev',-1]])$(id).onclick=()=>{if(rows.length)pick(rows[current?(rows.indexOf(current)+d+rows.length)%rows.length:d>0?0:rows.length-1])}
+for(const [id,d] of [['next',1],['prev',-1]])$(id).onclick=()=>{
+ if(!rows.length)return
+ const index=current?(rows.indexOf(current)+d+rows.length)%rows.length:d>0?0:rows.length-1
+ const target=rows[index]
+ rememberView()
+ pick(target)
+ zoomTo(target)
+}
 $('printBtn').onclick=()=>{$('paper').innerHTML=rows.map(r=>'<section><h2>'+r.n+' · '+r.k+'</h2>'+notes(r)+'</section>').join('');$('paper').querySelectorAll('.siteNote').forEach(el=>el.open=true);window.print()}
 const levels=['Regional','Subregion','Local'],colors=['#bb6898','#a71062','#590b44']
 const map=L.map('map',{preferCanvas:true,zoomSnap:.25,minZoom:0,maxZoom:13,zoomAnimation:false,attributionControl:false,worldCopyJump:false}).setView([20,0],2)
@@ -1095,8 +1102,8 @@ fold.onclick=()=>showCard(card.classList.contains('folded'))
 $('quiz').addEventListener('click',()=>{showCard(true);if(innerWidth<=950)card.scrollIntoView({block:'nearest'})})
 $('layerToggle').onclick=()=>{const open=$('layers').classList.toggle('open');$('layerToggle').setAttribute('aria-expanded',String(open))}
 const save=$('saveOffline'),statusText=$('downloadStatus')
-const storeName='wine-atlas-8ee8d09e6d3f'
-const version='8ee8d09e6d3f'
+const storeName='wine-atlas-c26afb778c3d'
+const version='c26afb778c3d'
 if('serviceWorker' in navigator&&'caches' in window){
  const service=navigator.serviceWorker
  let refreshing=false
