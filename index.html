@@ -714,7 +714,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </style>
 <header><div><small>Wines · Level 2 study atlas</small><h1>Wine country</h1></div><button id=printBtn>Print study notes</button></header>
 <nav><select id=country aria-label=Country></select><input type=search aria-label="Search the atlas" id=search placeholder="Search regions, grapes or climate" ><button id=quiz>Quiz me</button><button id=reset>World view</button></nav>
-<main><div id=box><div class=row style="margin:0"><button id=world>World</button><button id=bordeaux>Bordeaux</button><button id=nuits>Côte de Nuits</button><select id=scale aria-label="Geographic scale"><option value=all>All areas</option><option value=0>Regional</option><option value=1>Subregion</option><option value=2>Local</option></select><button id=layerToggle aria-controls=layers aria-expanded=false>Layers</button><button id=full>Fullscreen</button></div><div id=layers><button id=fills aria-pressed=true title="Show or hide shading inside wine regions and appellations">Region fills</button><button id=terrain aria-pressed=false>Topography</button><button id=rain aria-pressed=false>Precipitation</button><button id=temp aria-pressed=false title="Show growing-season mean temperature in place of precipitation">Temperature</button><button id=latitude aria-pressed=false>Latitude lines</button><button id=belts aria-pressed=false>Wine-growing belts</button></div><div id=map></div><div hidden id=beltKey class=key><span style="color:#967017">▰</span> 30°–50° N and S · Traditional wine-growing belts. Vineyards also grow outside these latitudes.</div>
+<main><div id=box><div class=row style="margin:0"><button id=world>World</button><button id=bordeaux>Bordeaux</button><button id=nuits>Côte de Nuits</button><select id=scale aria-label="Geographic scale"><option value=all>All areas</option><option value=0 selected>Regions only</option><option value=1>Subregion</option><option value=2>Local</option></select><button id=layerToggle aria-controls=layers aria-expanded=false>Layers</button><button id=full>Fullscreen</button></div><div id=layers><button id=fills aria-pressed=true title="Show or hide shading inside wine regions and appellations">Region fills</button><button id=terrain aria-pressed=true>Topography</button><button id=rain aria-pressed=false>Precipitation</button><button id=temp aria-pressed=true title="Show growing-season mean temperature in place of precipitation">Temperature</button><button id=latitude aria-pressed=false>Latitude lines</button><button id=belts aria-pressed=false>Wine-growing belts</button></div><div id=map></div><div hidden id=beltKey class=key><span style="color:#967017">▰</span> 30°–50° N and S · Traditional wine-growing belts. Vineyards also grow outside these latitudes.</div>
 <div class=key id=terrainKey hidden>Elevation · 0 m<i style="background:linear-gradient(90deg,#a3c5a0,#bcd19f 5%,#d8d59e 10%,#e0bc88 20%,#b28c73 40%,#948584 70%,#fff)"></i>5,000+ m · shaded relief</div>
 <div class=key id=tempKey hidden><strong>Growing-season mean · °C</strong><div class=thermalScale></div><div class=thermalTicks><span>≤8</span><span>11</span><span>14</span><span>17</span><span>20</span><span>23</span><span>≥26</span></div>Apr–Oct north · Oct–Apr south · Labels show area means or point estimates.</div>
 <div class=key id=rainKey hidden>Annual precipitation · 0<i style="background:linear-gradient(90deg,#e7b261,#f4da96 12.5%,#ebecbd 25%,#a0dabf 37.5%,#52b6bf 50%,#3178b0 75%,#263881)"></i>2,000+ mm · teal ≈ 1,000 mm</div>
@@ -778,8 +778,7 @@ function focusPlace(k,groups,r,context){
  country.value=k
  search.value=''
  rows=data.filter(q=>q.k===k)
- mode='all'
- $('scale').value='all'
+ if(mode!=='0'||context||groups.length||r?.level)mode=$('scale').value='all'
  if(r){select(r);zoomTo(r);return}
  if(context){selectContext(context);map.fitBounds(context.poly.getBounds(),{padding:[36,36],maxZoom:12});return}
  const name=groups.at(-1)
@@ -847,11 +846,13 @@ function filter(){
  const pool=data.filter(r=>!country.value||r.k===country.value)
  const named=pool.filter(r=>[r.n,...r.n.split(' • '),...r.n.split(' / ')].some(n=>norm(n)===q))
  rows=q&&named.length?pool.filter(r=>named.includes(r)||r.group.split(' › ').some(g=>norm(g)===q)||(q==='veneto'||q==='friulivenezia giulia')&&[data[59],data[61]].includes(r)):pool.filter(r=>norm([r.k,r.n,r.a,r.g,r.group,r.alias,r.soil.text].join(' ')).includes(q))
- mode='all';$('scale').value='all';select(named[0]||(rows.includes(current)?current:rows[0]));focusMap();draw()
+ if(q||mode!=='0')mode=$('scale').value='all'
+ const eligible=mode==='0'?rows.filter(r=>r.level===0):rows
+ select(named[0]||(eligible.includes(current)?current:eligible[0]));focusMap();draw()
 }
 country.onchange=filter;search.oninput=()=>{country.value='';filter()}
 $('reset').onclick=()=>{country.value=search.value='';filter()}
-$('quiz').onclick=()=>{if(rows.length){current=rows[Math.floor(Math.random()*rows.length)];hidden=true;show();zoomTo(current)}}
+$('quiz').onclick=()=>{if(rows.length){current=rows[Math.floor(Math.random()*rows.length)];hidden=true;if(mode!=='all'&&current.level!=mode)mode=$('scale').value='all';show();zoomTo(current)}}
 for(let [id,d] of [['next',1],['prev',-1]])$(id).onclick=()=>{if(rows.length)pick(rows[current?(rows.indexOf(current)+d+rows.length)%rows.length:d>0?0:rows.length-1])}
 $('printBtn').onclick=()=>{$('paper').innerHTML=rows.map(r=>'<section><h2>'+r.n+' · '+r.k+'</h2>'+notes(r)+'</section>').join('');$('paper').querySelectorAll('.siteNote').forEach(el=>el.open=true);window.print()}
 const levels=['Regional','Subregion','Local'],colors=['#bb6898','#a71062','#590b44']
@@ -929,6 +930,9 @@ map.on('moveend resize',parallels)
 for(let id of ['terrain','rain','temp','latitude','belts'])$(id).onclick=()=>{
  $(id).setAttribute('aria-pressed',String(!enabled(id)))
  if(enabled(id)&&(id==='temp'||id==='rain'))$(id==='temp'?'rain':'temp').setAttribute('aria-pressed','false')
+ applyLayers()
+}
+function applyLayers(){
  for(let [key,layer] of [['terrain',terrain],['rain',rain],['temp',temperature]]){
  $(key+'Key').hidden=!enabled(key)
  if(enabled(key)){layer.load();layer.addTo(map)}else layer.remove()
@@ -941,7 +945,7 @@ for(let id of ['terrain','rain','temp','latitude','belts'])$(id).onclick=()=>{
 
 const shapes=L.layerGroup().addTo(map),labels=L.layerGroup().addTo(map)
 for(let r of data){r.poly=L.polygon(r.zone,{smoothFactor:.45,bubblingMouseEvents:false});r.bounds=r.poly.getBounds();r.center=r.extra||r.n==='Piemonte'||r.n==='Languedoc AOP'?L.latLng(r.y,r.x):r.bounds.getCenter();if(r.point){r.center=L.latLng(r.y,r.x);r.note='Location only · no boundary available'}}
-let mode='all',contextLayers=Object.entries({"C\u00f4te de Nuits-Villages": [[[[47.24218, 4.96359], [47.23857, 4.96393], [47.23962, 4.96994], [47.2388, 4.97303], [47.2367, 4.97475], [47.2367, 4.97749], [47.24614, 4.98316], [47.25279, 4.97972], [47.25477, 4.97458], [47.25337, 4.96925], [47.24218, 4.96359]]], [[[47.10717, 4.92188], [47.10822, 4.91947], [47.09841, 4.90763], [47.09502, 4.89561], [47.0928, 4.89492], [47.0907, 4.89698], [47.08801, 4.89698], [47.08789, 4.89819], [47.0845, 4.89664], [47.08322, 4.8987], [47.08614, 4.90385], [47.08906, 4.90574], [47.09058, 4.90849], [47.09642, 4.91175], [47.09771, 4.91518], [47.10203, 4.91913], [47.10168, 4.92188], [47.10145, 4.92462], [47.10355, 4.92531], [47.10834, 4.932], [47.10998, 4.93132], [47.10706, 4.92702], [47.10647, 4.92359], [47.10717, 4.92188]]]], "Marsannay": [[[47.29856, 4.99912], [47.29507, 4.99947], [47.29052, 4.99569], [47.28494, 4.9938], [47.28377, 4.98899], [47.2868, 4.98556], [47.28214, 4.97646], [47.27865, 4.97955], [47.26979, 4.97663], [47.26642, 4.97269], [47.25896, 4.97011], [47.25372, 4.96599], [47.25418, 4.97423], [47.25244, 4.98487], [47.2578, 4.99277], [47.25978, 4.99208], [47.2635, 4.99397], [47.26479, 4.99792], [47.26945, 4.99947], [47.27504, 5.00324], [47.27923, 4.99792], [47.29006, 5.00135], [47.29448, 5.00032], [47.29867, 5.00324], [47.29984, 5.0029], [47.29856, 4.99912]]], "Fixin": [[[47.2536, 4.97011], [47.24335, 4.96393], [47.23927, 4.96531], [47.2395, 4.97269], [47.23624, 4.97561], [47.23705, 4.97835], [47.24649, 4.98316], [47.25104, 4.98384], [47.25267, 4.98281], [47.25442, 4.97458], [47.2536, 4.97011]]], "Morey-Saint-Denis": [[[47.20009, 4.95483], [47.19415, 4.95586], [47.19193, 4.96702], [47.19321, 4.96925], [47.1952, 4.9696], [47.19671, 4.97286], [47.20441, 4.97286], [47.20464, 4.96428], [47.20721, 4.9593], [47.20009, 4.95483]]], "Chambolle-Musigny": [[[47.191, 4.95277], [47.18283, 4.94797], [47.18003, 4.95054], [47.17595, 4.9502], [47.17431, 4.94591], [47.17454, 4.9526], [47.17816, 4.95707], [47.17956, 4.96496], [47.19041, 4.96788], [47.19193, 4.96702], [47.19403, 4.95861], [47.191, 4.95277]]], "Vosne-Roman\u00e9e": [[[47.16988, 4.94299], [47.16871, 4.94368], [47.16509, 4.94213], [47.16264, 4.94419], [47.15867, 4.94419], [47.15692, 4.94986], [47.15365, 4.95226], [47.14922, 4.95277], [47.14875, 4.95483], [47.14782, 4.95466], [47.14992, 4.95758], [47.15634, 4.95878], [47.15949, 4.96119], [47.16509, 4.96256], [47.16754, 4.96119], [47.16813, 4.95792], [47.17443, 4.95226], [47.17454, 4.94917], [47.16988, 4.94299]]], "Vougeot": [[[47.17851, 4.95638], [47.17431, 4.95363], [47.16871, 4.95655], [47.16789, 4.96101], [47.16894, 4.96256], [47.17746, 4.9629], [47.17863, 4.96204], [47.17851, 4.95638]]]}).map(([n,z])=>({n,poly:L.polygon(z,{color:'white',weight:1,fillColor:'#ae2b79',fillOpacity:.72,bubblingMouseEvents:false})}))
+let mode=$('scale').value,contextLayers=Object.entries({"C\u00f4te de Nuits-Villages": [[[[47.24218, 4.96359], [47.23857, 4.96393], [47.23962, 4.96994], [47.2388, 4.97303], [47.2367, 4.97475], [47.2367, 4.97749], [47.24614, 4.98316], [47.25279, 4.97972], [47.25477, 4.97458], [47.25337, 4.96925], [47.24218, 4.96359]]], [[[47.10717, 4.92188], [47.10822, 4.91947], [47.09841, 4.90763], [47.09502, 4.89561], [47.0928, 4.89492], [47.0907, 4.89698], [47.08801, 4.89698], [47.08789, 4.89819], [47.0845, 4.89664], [47.08322, 4.8987], [47.08614, 4.90385], [47.08906, 4.90574], [47.09058, 4.90849], [47.09642, 4.91175], [47.09771, 4.91518], [47.10203, 4.91913], [47.10168, 4.92188], [47.10145, 4.92462], [47.10355, 4.92531], [47.10834, 4.932], [47.10998, 4.93132], [47.10706, 4.92702], [47.10647, 4.92359], [47.10717, 4.92188]]]], "Marsannay": [[[47.29856, 4.99912], [47.29507, 4.99947], [47.29052, 4.99569], [47.28494, 4.9938], [47.28377, 4.98899], [47.2868, 4.98556], [47.28214, 4.97646], [47.27865, 4.97955], [47.26979, 4.97663], [47.26642, 4.97269], [47.25896, 4.97011], [47.25372, 4.96599], [47.25418, 4.97423], [47.25244, 4.98487], [47.2578, 4.99277], [47.25978, 4.99208], [47.2635, 4.99397], [47.26479, 4.99792], [47.26945, 4.99947], [47.27504, 5.00324], [47.27923, 4.99792], [47.29006, 5.00135], [47.29448, 5.00032], [47.29867, 5.00324], [47.29984, 5.0029], [47.29856, 4.99912]]], "Fixin": [[[47.2536, 4.97011], [47.24335, 4.96393], [47.23927, 4.96531], [47.2395, 4.97269], [47.23624, 4.97561], [47.23705, 4.97835], [47.24649, 4.98316], [47.25104, 4.98384], [47.25267, 4.98281], [47.25442, 4.97458], [47.2536, 4.97011]]], "Morey-Saint-Denis": [[[47.20009, 4.95483], [47.19415, 4.95586], [47.19193, 4.96702], [47.19321, 4.96925], [47.1952, 4.9696], [47.19671, 4.97286], [47.20441, 4.97286], [47.20464, 4.96428], [47.20721, 4.9593], [47.20009, 4.95483]]], "Chambolle-Musigny": [[[47.191, 4.95277], [47.18283, 4.94797], [47.18003, 4.95054], [47.17595, 4.9502], [47.17431, 4.94591], [47.17454, 4.9526], [47.17816, 4.95707], [47.17956, 4.96496], [47.19041, 4.96788], [47.19193, 4.96702], [47.19403, 4.95861], [47.191, 4.95277]]], "Vosne-Roman\u00e9e": [[[47.16988, 4.94299], [47.16871, 4.94368], [47.16509, 4.94213], [47.16264, 4.94419], [47.15867, 4.94419], [47.15692, 4.94986], [47.15365, 4.95226], [47.14922, 4.95277], [47.14875, 4.95483], [47.14782, 4.95466], [47.14992, 4.95758], [47.15634, 4.95878], [47.15949, 4.96119], [47.16509, 4.96256], [47.16754, 4.96119], [47.16813, 4.95792], [47.17443, 4.95226], [47.17454, 4.94917], [47.16988, 4.94299]]], "Vougeot": [[[47.17851, 4.95638], [47.17431, 4.95363], [47.16871, 4.95655], [47.16789, 4.96101], [47.16894, 4.96256], [47.17746, 4.9629], [47.17863, 4.96204], [47.17851, 4.95638]]]}).map(([n,z])=>({n,poly:L.polygon(z,{color:'white',weight:1,fillColor:'#ae2b79',fillOpacity:.72,bubblingMouseEvents:false})}))
 function selectContext(x){
  select(null)
  x.poly.setStyle({color:'#351027',weight:2})
@@ -956,6 +960,7 @@ function focusMap(){
 }
 function zoomTo(r){map.fitBounds(r.bounds,{padding:[45,45],maxZoom:11});draw()}
 function pick(r){
+ if(mode!=='all'&&r.level!=mode)mode=$('scale').value='all'
  if(!rows.includes(r)){search.value='';country.value=r.k;rows=data.filter(q=>q.k===r.k)}
  select(r)
 }
@@ -1029,21 +1034,22 @@ map.on('moveend',draw)
 $('scale').onchange=e=>{mode=e.target.value;draw()}
 $('world').onclick=()=>$('reset').click()
 $('bordeaux').onclick=()=>{country.value='France';search.value='';current=data[0];filter();zoomTo(current)}
-$('nuits').onclick=()=>{country.value='France';search.value='';current=data[18];filter();map.fitBounds([[47.11,4.87],[47.31,5.05]],{padding:[18,18]})}
+$('nuits').onclick=()=>{country.value='France';search.value='';current=data[18];mode=$('scale').value='all';filter();map.fitBounds([[47.11,4.87],[47.31,5.05]],{padding:[18,18]})}
 $('full').onclick=async()=>{let box=$('box');if(document.fullscreenElement)await document.exitFullscreen();else if(box.classList.contains('expanded'))box.classList.remove('expanded');else try{await box.requestFullscreen()}catch{box.classList.add('expanded')}resize()}
 function resize(){let fit=map.getZoom()<=2.75&&!country.value&&!search.value;map.invalidateSize();if(fit)focusMap();$('full').textContent=document.fullscreenElement||$('box').classList.contains('expanded')?'Exit fullscreen':'Fullscreen';draw()}
 document.onfullscreenchange=resize
 document.onkeydown=e=>{if(e.key==='Escape'){$('box').classList.remove('expanded');resize()}}
 new ResizeObserver(resize).observe(c)
 filter()
+applyLayers()
 const fold=$('fold'),card=fold.parentElement
 function showCard(open){card.classList.toggle('folded',!open);fold.setAttribute('aria-expanded',String(open));fold.textContent=open?'Hide notes':'Notes'}
 fold.onclick=()=>showCard(card.classList.contains('folded'))
 $('quiz').addEventListener('click',()=>{showCard(true);if(innerWidth<=950)card.scrollIntoView({block:'nearest'})})
 $('layerToggle').onclick=()=>{const open=$('layers').classList.toggle('open');$('layerToggle').setAttribute('aria-expanded',String(open))}
 const save=$('saveOffline'),statusText=$('downloadStatus')
-const storeName='wine-atlas-3fb9a4378811'
-const version='3fb9a4378811'
+const storeName='wine-atlas-4d7a17dd36c3'
+const version='4d7a17dd36c3'
 if('serviceWorker' in navigator&&'caches' in window){
  const service=navigator.serviceWorker
  let refreshing=false
