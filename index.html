@@ -683,7 +683,7 @@ main.expanded,main:fullscreen{position:fixed;inset:0;background:#f8f6ee;padding:
 .heading{display:flex;align-items:center;justify-content:space-between;color:#70203b;font:23px Georgia}
 .heading strong{font-weight:400}
 #places small,#layers small{display:block;margin:15px 0 7px}
-#travel,#countries,#shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#travel,#countries{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #travel{margin-top:10px}#travel button{background:#e6eee7;color:#244e45;border:0;font-weight:600}
 #explore button{font-size:13px;padding:7px 2px}
 #directory{border-top:1px solid #deded4;margin-top:18px;padding-top:12px}
@@ -794,7 +794,7 @@ button.speak[aria-pressed=true],#box #status button.speak[aria-pressed=true]{bac
 <div id=places><div class=heading><strong>Explore</strong><button data-close aria-label="Close countries">×</button></div>
 <div id=travel><button id=world>World</button><button id=europe>Europe</button></div>
 <small>Countries</small><div id=countries role=group aria-label="Zoom to country"></div>
-<small>Shortcuts</small><div id=shortcuts><button id=bordeaux>Bordeaux</button><button id=nuits>Côte de Nuits</button></div></div>
+</div>
 <div id=directory><div class=heading><strong>Regions</strong><button data-close aria-label="Close regions">×</button></div><aside id=list aria-label="Wine regions"></aside></div>
 </section>
 <div id=box>
@@ -1293,8 +1293,6 @@ map.on('moveend',draw)
 $('scale').onchange=e=>{mode=e.target.value;draw()}
 $('world').onclick=()=>travelTo('','world')
 $('europe').onclick=()=>travelTo('','europe')
-$('bordeaux').onclick=()=>focusPlace('France',[],data[0])
-$('nuits').onclick=()=>{rememberView();clearSearch();mode=$('scale').value='all';select(data[18]);map.fitBounds([[47.11,4.87],[47.31,5.05]],{padding:[18,18]})}
 $('full').onclick=async()=>{let box=$('atlas');if(document.fullscreenElement)await document.exitFullscreen();else if(box.classList.contains('expanded'))box.classList.remove('expanded');else try{await box.requestFullscreen()}catch{box.classList.add('expanded')}resize()}
 function resize(){map.invalidateSize();$('full').textContent=document.fullscreenElement||$('atlas').classList.contains('expanded')?'Exit fullscreen':'Fullscreen';draw()}
 document.onfullscreenchange=resize
@@ -1304,8 +1302,8 @@ fitRegions(data.filter(r=>r.k==='France'))
 show()
 applyLayers()
 const save=$('saveOffline'),statusText=$('downloadStatus')
-const storeName='wine-atlas-81c329091802'
-const version='81c329091802'
+const storeName='wine-atlas-73314d6affea'
+const version='73314d6affea'
 if('serviceWorker' in navigator&&'caches' in window){
  const service=navigator.serviceWorker
  let refreshing=false
