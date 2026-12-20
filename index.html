@@ -843,6 +843,15 @@ header #tabs{display:flex;order:-1;width:100%;min-width:0}
 
 @media screen and (max-width:980px){#profile select{height:40px;font-size:14px}}
 @media print{#vine,#tabs,#vactions{display:none!important}}
+[data-grape=B]{--card:#f0dfe9;--ink:#622244}
+[data-grape=W]{--card:#f6efcb;--ink:#5b5019}
+.stats>div,.stat>div{background:var(--card)}
+.stats strong,.stat strong,.stats b,.stat b{color:var(--ink)}
+.aromas{gap:12px 20px;margin:9px 0 3px}
+.aromas>div{min-width:0}
+.vrow .aromas strong,.pair .vrow .aromas strong{font:600 13px/1.4 system-ui;color:#48594e;margin:0 0 5px}
+.aromas>div>div{display:flex;flex-wrap:wrap;gap:5px}
+.aromas span{background:var(--tint);color:#28232a;max-width:100%}
 
 
 #saveArea{display:flex;align-items:center;gap:10px;margin:22px 0 14px;flex-wrap:wrap}
@@ -1139,6 +1148,35 @@ function directory(){
  $('vlist').innerHTML=list.map(i=>'<button data-index="'+i+'" class="'+grapes[i][1][0]+(i===viewed?' wine':'')+'">'+labelOf(grapes[i])+'</button>').join('')||'<p>No matches. Try another name or clear the filters.</p>'
  return list
 }
+// Colours are atlas study aids. Group related terms using the Level 2 Wine-Lexicon.
+const flavourGroups=[
+ ['Floral','#f1dff6','blossom|rose|violet|honeysuckle|orange blossom'],
+ ['Green fruit','#dcedb9','apple|green apple|red apple|pear|gooseberry|grape|quince'],
+ ['Citrus fruit','#fff198','lemon|lime|grapefruit|citrus'],
+ ['Stone fruit','#ffd4b4','peach|apricot'],
+ ['Tropical fruit','#ffda78','pineapple|passion fruit|lychee'],
+ ['Red fruit','#ffcdd2','red cherry|red plum|red berries|sour cherry|strawberry|raspberry'],
+ ['Black fruit','#d6c6e8','blackcurrant|black cherry|blackberry|black plum'],
+ ['Herbaceous','#bce6c9','green pepper|grass'],
+ ['Herbal','#bce4dd','dried herbs'],
+ ['Spice','#efc3a3','spice|black pepper|white pepper'],
+ ['Fruit ripeness','#e3c8b5','raisin|dried fig'],
+ ['White wine · tertiary','#efdbb1','almond|hazelnut|honey|ginger'],
+ ['Red or black fruit','#e5d2df','plum'],
+ ['Other','#e5e7e4','wax']
+]
+function flavourLabels(g){
+ const groups=new Map()
+ for(const term of g[8].split(', ')){
+  const family=flavourGroups.find(a=>a[2].split('|').includes(term.toLowerCase()))||flavourGroups.at(-1)
+  if(!groups.has(family))groups.set(family,[])
+  groups.get(family).push(term)
+ }
+ return '<b>Aromas & flavours</b><div class="aromas">'+[...groups].map(([[name,tint],terms])=>
+  '<div style="--tint:'+tint+'"><strong>'+name+'</strong><div>'+terms.map(t=>'<span>'+t+'</span>').join('')+'</div></div>'
+ ).join('')+'</div>'
+}
+
 function renderGrapes(){
  directory()
  $('compare').setAttribute('aria-pressed',String(comparing))
@@ -1151,6 +1189,7 @@ function renderGrapes(){
   const line=document.createElement('div');line.className='vrow '+cls
   for(const i of ids){
    const cell=document.createElement('div')
+   cell.dataset.grape=grapes[i][1][0]
    cell.innerHTML=fn(grapes[i],i)
    line.append(cell)
   }
@@ -1171,12 +1210,12 @@ function renderGrapes(){
  const fields=['Climate','Acidity','Tannin','Body','Alcohol','Sweetness']
  if(comparing)fields.forEach((name,n)=>row(g=>'<b>'+name+'</b><strong>'+g[n+2]+'</strong>','stat'))
  else row(g=>'<div class=stats>'+fields.map((name,n)=>'<div><b>'+name+'</b><strong>'+g[n+2]+'</strong></div>').join('')+'</div>')
- row(g=>'<b>Primary aromas & flavours</b><div class=aromas>'+g[8].split(', ').map(s=>'<span>'+s+'</span>').join('')+'</div>')
+ row(flavourLabels)
  row(g=>'<b>Growing conditions</b><p>'+g[9]+'</p>')
  row(g=>'<b>Winemaking & ageing</b><p>'+g[10]+'</p>')
  row(g=>'<b>Remember for the exam</b><p>'+g[11]+'</p>','cue')
  row((g,i)=>'<b>Selected regions & wines</b><div class=vlinks>'+g[12].map(j=>'<button data-area="'+j+'" title="'+data[j].k+'">'+areaName(j)+' ↗</button>').join('')+'</div><button class=wine data-all="'+i+'">Show on map ↗</button>')
- node.insertAdjacentHTML('beforeend','<p class=vnote>Typical styles vary with site, vintage and winemaking. White wine tannin is omitted. Independent revision notes aligned with <a href="https://www.wsetglobal.com/media/13167/wset_l2wines_specification_en_may2023_issue2.pdf#page=9" target="_blank" rel="noopener">WSET Level 2, outcomes 3–5</a>.</p>')
+ node.insertAdjacentHTML('beforeend','<p class=vnote><a href="https://www.wsetglobal.com/media/6916/wset_l2wines_sat_en_may2019.pdf#page=2" target="_blank" rel="noopener">WSET Level 2 flavour families</a> · Colours and groupings of related descriptors are study aids. Typical styles vary with site, vintage and winemaking. White wine tannin is omitted. Independent revision notes aligned with <a href="https://www.wsetglobal.com/media/13167/wset_l2wines_specification_en_may2023_issue2.pdf#page=9" target="_blank" rel="noopener">WSET Level 2, outcomes 3–5</a>.</p>')
 }
 function showAreas(indices){
  switchPage(false);rememberView();clearSearch()
@@ -1497,8 +1536,8 @@ fitRegions(data.filter(r=>r.k==='France'))
 show()
 applyLayers()
 const save=$('saveOffline'),statusText=$('downloadStatus')
-const storeName='wine-atlas-a8cae4f5b6f5'
-const version='a8cae4f5b6f5'
+const storeName='wine-atlas-90e60dc2a447'
+const version='90e60dc2a447'
 if('serviceWorker' in navigator&&'caches' in window){
  const service=navigator.serviceWorker
  let refreshing=false
