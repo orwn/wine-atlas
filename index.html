@@ -853,6 +853,36 @@ header #tabs{display:flex;order:-1;width:100%;min-width:0}
 .aromas>div>div{display:flex;flex-wrap:wrap;gap:5px}
 .aromas span{background:var(--tint);color:#28232a;max-width:100%}
 
+.aromas span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 6px;border-radius:12px}
+.aromas svg,.evolution svg{display:block;width:43px;height:43px;flex:none;filter:drop-shadow(0 2px 1px #32220b12)}
+.evolution{container-type:inline-size;border:1px solid #e7e1d6;border-radius:14px;background:#fbf9f2;padding:14px}
+.evolution footer{font-size:11px;margin:12px 0 0;color:#59665d}
+.axis{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;color:var(--ink);margin:10px 0}
+.axis i{height:2px;background:currentColor;position:relative;flex:1}
+.axis i:after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:8px solid currentColor;border-right:0}
+.flow ol{display:flex;list-style:none;padding:0;margin:0;gap:4px}
+.flow li{flex:1;min-width:0;text-align:center}
+.flow li+li{border-left:1px solid #e3ded2}
+.flow li>div{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+.flow li span{display:flex;flex-direction:column;align-items:center;max-width:100%;font-size:13px;line-height:1.25;gap:4px}
+.flow li strong,.pair .flow li strong{font:600 13px system-ui;color:#475e54;margin:0 0 6px}
+@container (max-width:560px){
+ .flow{position:relative;padding:0 0 0 19px}
+ .axis{display:contents}
+ .axis span{display:block;color:var(--ink);font-weight:600;font-size:12px;margin:8px 0}
+ .axis span:last-child{position:absolute;bottom:0;left:19px}
+ .axis i{position:absolute;top:5px;bottom:6px;left:4px;height:auto;width:2px;color:var(--ink)}
+ .axis i:after{top:auto;bottom:-1px;left:-4px;border:5px solid transparent;border-top:8px solid currentColor;border-bottom:0}
+ .flow ol{display:block;padding-bottom:28px}
+ .flow li{text-align:left;padding:5px 0}
+ .flow li+li{border:0;border-top:1px solid #e3ded2}
+ .flow li>div{justify-content:flex-start}
+ .flow li span{flex-direction:row;text-align:left;flex-wrap:wrap}
+ .flow svg{width:33px;height:33px}
+}
+@container (max-width:175px){.flow ol{padding-bottom:44px}.flow li span{font-size:12px}.flow svg{height:27px;width:27px}}
+@media(max-width:600px){.pair .evolution{padding:6px}.pair .aromas span{font-size:13px;flex-wrap:wrap}.pair .aromas svg{width:30px;height:30px}}
+
 
 #saveArea{display:flex;align-items:center;gap:10px;margin:22px 0 14px;flex-wrap:wrap}
 #downloadStatus,details{font-size:13px}
@@ -1086,6 +1116,142 @@ function statusLine(){
   bar.append(' › Context only')
  }
 }
+const flavourArt=(()=>{
+/* Small, self-contained flavour illustrations.  No external assets or fonts. */
+'use strict';
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function frame(body, defs = '') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 2 56 60" role="img" aria-hidden="true">` +
+    `` + body + `</svg>`;
+}
+const leaf = (x, y, r = 0, c = '#477d43', s = 1) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C2-9 12-11 16-9C14-1 8 4 0 0Z" fill="${c}" stroke="#315b35" stroke-width=".8"/><path d="M1-1L12-7" stroke="#a9c487" stroke-width=".7" opacity=".8"/>`;
+const stem = (d, c = '#5b6132') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+const shine = (x, y, rx = 2, ry = 3) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".62" transform="rotate(-28 ${x} ${y})"/>`;
+const dot = (x, y, r, c = '#fff', o = .55) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`;
+const berry = (x, y, r, c, hi = true) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#542c35" stroke-width=".65"/>${hi ? shine(x-r*.35,y-r*.35,r*.22,r*.36) : ''}`;
+const pepper = (x, y, r, c, rot = 0) => `<path d="M${x-r*.25} ${y-r}C${x+r*.8} ${y-r*.8} ${x+r} ${y+r*.25} ${x+r*.45} ${y+r*.9}C${x-r*.05} ${y+r*1.3} ${x-r*.85} ${y+r*.65} ${x-r*.7} ${y-r*.1}C${x-r*.65} ${y-r*.55} ${x-r*.45} ${y-r*.8} ${x-r*.25} ${y-r}Z" fill="${c}" stroke="#536c31" stroke-width=".8" transform="rotate(${rot} ${x} ${y})"/>${stem(`M${x-r*.08} ${y-r*.82}Q${x} ${y-r*1.18} ${x+r*.2} ${y-r*.92}`,'#486535')}${shine(x-r*.3,y-r*.25,r*.18,r*.48)}`;
+const apple = (x, y, r, c) => `<path d="M${x} ${y-r*.7}C${x-r*.85} ${y-r*1.15} ${x-r*1.15} ${y-r*.1} ${x-r*.83} ${y+r*.62}C${x-r*.55} ${y+r*1.18} ${x-.15} ${y+r*1.1} ${x} ${y+r*.78}C${x+.15} ${y+r*1.1} ${x+r*.55} ${y+r*1.18} ${x+r*.83} ${y+r*.62}C${x+r*1.15} ${y-.1} ${x+r*.85} ${y-r*1.15} ${x} ${y-r*.7}Z" fill="${c}" stroke="#743b32" stroke-width=".9"/>${stem(`M${x} ${y-r*.66}Q${x-.6} ${y-r*1.2} ${x+.7} ${y-r*1.42}`)}${leaf(x+1,y-r*1.25,20,'#4d8540',.7)}${shine(x-r*.38,y-r*.3,r*.18,r*.38)}`;
+const citrus = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#a95729" stroke-width=".9"/>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M${x} ${y}L${x+r*Math.cos(i*Math.PI/4)} ${y+r*Math.sin(i*Math.PI/4)}" stroke="#f7d17b" stroke-width=".55" opacity=".65"/>`).join('')}${shine(x-r*.34,y-r*.38,r*.18,r*.35)}`;
+const genericDefs = `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation=".5"/></filter>`;
+
+function icon(term) {
+  const t = norm(term);
+  if(t==='green pepper')return frame(stem('M32 20Q38 9 27 6','#477638')+'<path d="M31 18C15 10 6 22 11 37L15 51Q19 58 26 54Q33 60 40 54Q50 56 51 45L54 29Q54 11 31 18" fill="#5b9c30" stroke="#316b26" stroke-width="2"/><path d="M23 22Q18 32 25 51M40 22Q46 31 39 51" fill="none" stroke="#397928" stroke-width="3"/><path d="M15 24L15 31M29 24L28 35" stroke="#b5da79" stroke-width="4" stroke-linecap="round"/>')
+  if(t==='black pepper'||t==='white pepper')return frame([[16,39],[24,23],[37,17],[40,34],[51,42],[29,45],[40,52],[14,52]].map(([x,y])=>berry(x,y,7,t==='white pepper'?'#eee2bb':'#493832')).join(''))
+  if(t==='melon')return frame('<path d="M6 19L59 29A27 27 0 0 1 6 19" fill="#f7bd71" stroke="#528747" stroke-width="4"/><path d="M18 22L47 27Q28 45 18 22" fill="#fff0b7"/>')
+  if(t==='raisin')return frame([[18,38],[31,22],[43,37],[32,47]].map(([x,y])=>`<g transform="translate(${x} ${y}) rotate(-30)"><ellipse rx="8" ry="11" fill="#64382b"/><path d="M-4 -6Q2 -4 -3 5M2 -7Q7 -1 2 6" stroke="#a06540" stroke-width="2" fill="none"/></g>`).join(''))
+
+  // red and dark berries / vineyard fruit
+  if (t === 'blackcurrant' || t === 'blackberry' || t === 'raspberry' || t === 'redcurrant' || t === 'cranberry' || t === 'red berries' || t === 'gooseberry') {
+    const col = t === 'blackcurrant' ? '#251d3d' : t === 'blackberry' ? '#30244e' : t === 'raspberry' ? '#b82f56' : t === 'redcurrant' ? '#b7203f' : t === 'cranberry' || t === 'red berries' ? '#a91d2f' : '#9dbd53';
+    const positions = t === 'blackberry' ? [[17,40,5],[26,35,5],[34,40,5],[22,47,5],[31,48,5],[39,45,4],[27,40,5]] : [[20,42,7],[31,37,7],[39,46,7],[27,50,7]];
+    return frame(stem('M32 10Q31 25 28 38') + leaf(29,15,-28,'#477d43',.8) + leaf(31,23,160,'#578447',.8) + positions.map(p=>berry(...p,col)).join('') + positions.slice(0,3).map((p,i)=>dot(p[0]-2,p[1]-2,1.2,'#f4c7bd',.45)).join(''), genericDefs);
+  }
+  if (t === 'strawberry') return frame(stem('M32 8L32 18') + leaf(32,13,-35,'#4e873d',.75) + leaf(33,14,35,'#4e873d',.75) + `<path d="M20 23C21 16 43 16 44 23C44 36 36 48 32 52C28 48 20 36 20 23Z" fill="#d9343e" stroke="#8e2836" stroke-width="1"/>` + [[26,27],[34,24],[39,29],[29,35],[37,37],[25,40]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx=".8" ry="1.5" fill="#ffd57c" transform="rotate(22 ${p[0]} ${p[1]})"/>`).join('') + shine(26,25,2,4), genericDefs);
+  if (t === 'grape' || t === 'black grapes' || t === 'raisin') {
+    const dark = t === 'black grapes' || t === 'raisin'; const c = dark ? '#3d245c' : '#76458a';
+    let pts = [[32,29,4.8],[25,34,4.8],[39,34,4.8],[20,40,4.8],[30,40,4.8],[42,40,4.8],[24,47,4.7],[35,47,4.7],[30,54,4.5]];
+    if (t === 'raisin') pts = [[29,34,5],[38,37,4.5],[25,43,4.3],[34,46,5],[29,52,4.2]];
+    return frame(stem('M32 8Q31 19 32 28') + leaf(32,15,-28,'#4f8140',1) + leaf(32,16,145,'#3f713b',.8) + `<path d="M32 27Q25 30 20 36M32 27Q38 31 42 38" fill="none" stroke="#5d6737" stroke-width="1"/>` + pts.map(p=>berry(...p,c)).join('') + shine(29,27,1.5,2.8), genericDefs);
+  }
+  if (t === 'cherry' || t === 'red cherry' || t === 'sour cherry' || t === 'black cherry') {
+    const c = t === 'black cherry' ? '#3a1e39' : t === 'sour cherry' ? '#b32237' : '#c52d3f';
+    return frame(stem('M30 10Q31 20 28 32M30 18Q40 22 40 35') + leaf(30,14,-30,'#4a7d3f',.75) + berry(26,42,8,c) + berry(40,43,8,c) + stem('M26 34Q33 38 40 35','#6b5431') + shine(23,39,2,3) + shine(37,40,2,3), genericDefs);
+  }
+  if (t === 'plum' || t === 'black plum' || t === 'red plum' || t === 'prune') {
+    const c = t === 'red plum' ? '#a34d5e' : t === 'plum' || t === 'black plum' ? '#55356d' : '#3e2744';
+    return frame(stem('M32 9Q31 17 32 22') + leaf(32,14,-28,'#4a7b42',.75) + `<ellipse cx="32" cy="38" rx="13" ry="16" fill="${c}" stroke="#38203b" stroke-width="1"/><path d="M32 23Q29 37 32 53" stroke="#9773a3" stroke-width="1" opacity=".7"/>` + shine(27,30,2,4), genericDefs);
+  }
+  if (t === 'fig' || t === 'dried fig') return frame(stem('M31 13Q31 20 32 26') + leaf(30,17,-25,'#4e813d',.85) + `<path d="M32 25C23 25 20 34 23 43C26 52 37 53 41 43C44 34 40 26 32 25Z" fill="#75415d" stroke="#4b2f49" stroke-width="1"/><path d="M24 35Q31 38 40 34M25 41Q32 44 39 40" stroke="#d38b65" stroke-width=".7" opacity=".8"/>` + dot(30,34,1.1,'#f7c58a',.8) + dot(35,42,1,'#f7c58a',.8) + shine(27,29,1.5,3), genericDefs);
+  if (t === 'blueberry') return frame(stem('M31 12Q31 21 28 30') + leaf(30,15,-25,'#4f8245',.75) + berry(25,39,9,'#3656a2') + berry(40,41,8,'#3b5da8') + berry(33,50,8,'#2d478d') + `<path d="M20 36l5 2 5-2M35 37l5 2 5-2" fill="none" stroke="#9fb8ea" stroke-width=".8"/>` + shine(22,35,2,3), genericDefs);
+  // pomaceous and stone fruits
+  if (t === 'apple' || t === 'green apple' || t === 'red apple' || t === 'yellow apple' || t === 'green apple') {
+    const c = t === 'green apple' ? '#8ebc3d' : t === 'red apple' ? '#c83d3c' : t === 'yellow apple' ? '#e5bc3d' : '#b8c74c';
+    return frame(apple(32,37,14,c) + dot(38,42,1.1,'#5f8d32',.6) + dot(27,46,.8,'#5f8d32',.5), genericDefs);
+  }
+  if (t === 'pear') return frame(stem('M32 10Q31 17 32 22') + leaf(31,15,-35,'#4d823c',.75) + `<path d="M32 21C25 23 27 30 22 38C17 48 25 54 32 54C41 54 47 48 42 38C38 30 39 23 32 21Z" fill="#c5bf4a" stroke="#817c35" stroke-width="1"/>` + shine(28,31,2,4) + dot(36,44,1,'#817c35',.6), genericDefs);
+  if (t === 'peach' || t === 'nectarine' || t === 'apricot') {
+    const c = t === 'apricot' ? '#efa34d' : t === 'nectarine' ? '#ee8749' : '#e99b6e';
+    return frame(stem('M32 10Q31 17 32 22') + leaf(32,14,-28,'#548344',.8) + `<circle cx="32" cy="39" r="14" fill="${c}" stroke="#b65d4e" stroke-width="1"/><path d="M32 26Q29 39 32 52" stroke="#bd675a" stroke-width="1.2" opacity=".8"/>` + (t === 'peach' ? `<path d="M20 34C22 23 42 22 44 34" fill="none" stroke="#f9c5ab" stroke-width="2" opacity=".5"/>` : '') + shine(27,32,2,4), genericDefs);
+  }
+  if (t === 'quince' || t === 'melon') return frame(stem('M32 12Q31 18 31 23') + leaf(31,15,-30,'#4d7f3d',.8) + `<path d="M32 23C22 21 18 29 20 39C22 49 28 53 35 51C42 49 45 40 43 32C41 25 37 23 32 23Z" fill="${t === 'quince' ? '#e2c34c' : '#d4a74b'}" stroke="#9a762f" stroke-width="1"/>` + `<path d="M23 32Q32 25 41 31M22 38Q32 32 42 37M25 45Q32 40 40 44" fill="none" stroke="#f5df88" stroke-width=".8" opacity=".7"/>` + shine(26,28,2,3), genericDefs);
+  if (t === 'banana') return frame(leaf(17,13,-38,'#4b813d',.6) + `<path d="M20 18C17 28 22 43 36 49C43 52 49 47 47 42C39 44 30 38 28 28C27 22 26 18 20 18Z" fill="#e7c84f" stroke="#a77c2a" stroke-width="1"/><path d="M23 20C22 31 28 41 42 46" fill="none" stroke="#fff0a0" stroke-width="1.3" opacity=".7"/>` + dot(45,45,1,'#644c2d',.8), genericDefs);
+  // citrus and tropical fruits
+  if (t === 'lemon' || t === 'lemon zest' || t === 'lime' || t === 'orange' || t === 'grapefruit' || t === 'citrus') {
+    const c = t === 'lime' ? '#a7c944' : t === 'orange' ? '#ee8b2f' : t === 'grapefruit' ? '#e88868' : '#e8bc36';
+    if (t === 'lemon zest') return frame(stem('M20 48Q34 35 43 14') + `<path d="M22 48C27 40 31 34 38 25" fill="none" stroke="#f3cd38" stroke-width="4" stroke-linecap="round"/>` + leaf(41,17,-25,'#4e813f',.7) + shine(35,28,1,2), genericDefs);
+    return frame(stem('M32 10Q31 16 32 23') + leaf(32,14,-28,'#4e823e',.8) + citrus(32,39,13,c), genericDefs);
+  }
+  if (t === 'pineapple') return frame(leaf(31,22,-25,'#3f823e',.65) + leaf(33,20,18,'#4d9344',.65) + leaf(33,19,-2,'#3d783c',.65) + `<path d="M32 20C22 22 20 34 23 47C25 55 39 55 41 47C44 34 42 22 32 20Z" fill="#d0a83c" stroke="#876a29" stroke-width="1"/>` + [26,31,36].map(y=>`<path d="M23 ${y}L41 ${y+3}" stroke="#8c6b2b" stroke-width=".7"/>`).join('') + [26,31,36].map((y,i)=>`<path d="M${27+i*2} 23L${25+i*3} 48" stroke="#8c6b2b" stroke-width=".7"/>`).join('') + shine(28,27,1.5,3), genericDefs);
+  if (t === 'mango') return frame(stem('M31 11Q31 18 32 22') + leaf(32,15,-28,'#4c843d',.8) + `<path d="M31 23C20 25 18 37 23 46C29 57 43 49 44 37C45 27 38 23 31 23Z" fill="#e9a63e" stroke="#af6530" stroke-width="1"/>` + `<path d="M24 43Q31 48 39 44" fill="none" stroke="#ed6336" stroke-width="2" opacity=".7"/>` + shine(27,29,2,4), genericDefs);
+  if (t === 'passion fruit') return frame(stem('M32 10Q32 17 31 23') + leaf(32,15,-30,'#4b843d',.8) + `<circle cx="32" cy="39" r="14" fill="#9b4e9e" stroke="#603265" stroke-width="1"/><circle cx="32" cy="39" r="9" fill="#f5d982" stroke="#d0a744" stroke-width=".6"/>` + [[27,35],[32,33],[37,36],[28,42],[34,42],[38,44],[31,47]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.3" fill="#62402d"/>`).join('') + shine(27,29,2,3), genericDefs);
+  if (t === 'lychee') return frame(stem('M32 10Q31 17 32 22') + leaf(32,14,-28,'#4c813e',.7) + `<circle cx="32" cy="39" r="13" fill="#e58a8c" stroke="#aa4b5b" stroke-width="1"/>` + [0,45,90,135,180,225,270,315].map(a=>`<path d="M32 27l${32+11*Math.cos(a*Math.PI/180)} ${39+11*Math.sin(a*Math.PI/180)}" stroke="#f2b1a6" stroke-width=".7" opacity=".7"/>`).join('') + `<circle cx="32" cy="40" r="6" fill="#f8d59d" stroke="#d9a16d" stroke-width=".7"/>` + shine(27,31,2,3), genericDefs);
+  // vegetal/herbal notes
+  if (t === 'green pepper' || t === 'green bell pepper' || t === 'white pepper' || t === 'black pepper') {
+    if (t === 'black pepper' || t === 'white pepper') return frame(stem('M32 12Q32 21 30 29') + leaf(31,16,-25,'#4d813f',.7) + `<path d="M32 29C26 28 22 33 24 41C26 48 34 48 38 42C41 37 38 31 32 29Z" fill="${t === 'black pepper' ? '#25252a' : '#e8dfc2'}" stroke="#675b4a" stroke-width=".8"/>` + [28,33,35].map((x,i)=>dot(x,36+i*2,1,'#fff',.35)).join(''), genericDefs);
+    return frame(stem('M32 10Q32 18 32 25') + leaf(32,14,-35,'#4c813e',.8) + pepper(32,40,13,'#57a94a',0) + `<path d="M28 29Q32 33 36 29" fill="none" stroke="#d7eb8b" stroke-width=".8" opacity=".7"/>`, genericDefs);
+  }
+  if (t === 'grass' || t === 'asparagus' || t === 'tomato leaf' || t === 'mint' || t === 'dried herbs') {
+    if (t === 'asparagus') return frame([18,25,32,39,45].map((x,i)=>`<path d="M${x} 54Q${x-2} ${37-i} ${x+1} 19" stroke="#4f9a52" stroke-width="3" stroke-linecap="round"/>`).join('') + [20,27,34,41].map((x,i)=>`<path d="M${x} ${36-i*3}L${x-4} ${29-i*2}M${x} ${41-i*2}L${x+4} ${34-i*2}" stroke="#82be60" stroke-width="1"/>`).join('') + `<path d="M18 53H45" stroke="#8d6d43" stroke-width="2"/>`, genericDefs);
+    if (t === 'mint') return frame(stem('M32 52Q31 30 33 11','#4a713a') + leaf(32,18,-25,'#57a765',.9) + leaf(32,27,150,'#4b9b5e',.9) + leaf(32,35,-30,'#5ca968',.9) + leaf(32,43,150,'#4c955a',.9) + leaf(32,50,-30,'#5ca968',.7), genericDefs);
+    if (t === 'tomato leaf') return frame(stem('M32 53L32 30','#456e37') + `<path d="M32 31L17 23M32 31L47 22M32 36L18 42M32 36L46 44" stroke="#4d8d44" stroke-width="2"/>` + [ [17,23,-35],[47,22,145],[18,42,35],[46,44,150] ].map(p=>leaf(p[0],p[1],p[2],'#5a9a49',.85)).join('') + leaf(32,30,0,'#62a752',1), genericDefs);
+    return frame(stem('M32 54Q27 37 24 16M32 54Q36 35 42 14M32 52Q29 32 31 10','#4d8140') + `<path d="M24 16L18 8M42 14L49 7M31 10L28 3" stroke="#668e42" stroke-width="1.2"/>` + leaf(24,27,-48,'#6ba24d',.6) + leaf(35,31,145,'#638f48',.6), genericDefs);
+  }
+  if (t === 'rose' || t === 'blossom' || t === 'orange blossom' || t === 'honeysuckle' || t === 'violet') {
+    const c = t === 'violet' ? '#7858a4' : t === 'rose' ? '#d2657b' : t === 'honeysuckle' ? '#edbc62' : '#fff1d0';
+    return frame(stem('M32 56Q32 35 32 26') + leaf(32,42,-35,'#4c813f',.75) + leaf(32,48,145,'#5a8c44',.65) + [0,72,144,216,288].map(a=>`<ellipse cx="32" cy="19" rx="5" ry="10" fill="${c}" stroke="#a8798e" stroke-width=".6" transform="rotate(${a} 32 19)"/>`).join('') + `<circle cx="32" cy="19" r="3.5" fill="#e4ad45"/>` + dot(31,18,1,'#fff',.7), genericDefs);
+  }
+  if (t === 'ginger') return frame(`<path d="M18 46C22 38 29 43 31 36C33 29 28 25 33 20C37 16 45 20 44 25C43 31 37 30 38 36C40 44 34 51 27 52C21 53 17 50 18 46Z" fill="#d68a3e" stroke="#8f572e" stroke-width="1"/>` + leaf(36,20,-30,'#4c813f',.7) + `<path d="M24 45Q31 39 36 44M28 35Q34 31 39 33" fill="none" stroke="#f2bd70" stroke-width="1" opacity=".7"/>`, genericDefs);
+  if (t === 'honey' || t === 'wax') return frame(`<path d="M20 23L32 17L44 23V43L32 50L20 43Z" fill="#e9b83e" stroke="#9f7029" stroke-width="1"/>` + `<path d="M20 30L32 37L44 30M20 37L32 44L44 37" fill="none" stroke="#f9db78" stroke-width="1"/>` + leaf(32,17,-30,'#558345',.65), genericDefs);
+  if (t === 'almond' || t === 'hazelnut') return frame(stem('M32 10Q31 16 32 22') + leaf(32,14,-28,'#4d7d3f',.75) + `<ellipse cx="32" cy="39" rx="10" ry="15" fill="${t === 'almond' ? '#c9955b' : '#9b6335'}" stroke="#70472b" stroke-width="1" transform="rotate(${t === 'almond' ? -18 : 15} 32 39)"/>` + `<path d="M28 27Q35 38 30 51" fill="none" stroke="#e4b77a" stroke-width="1" opacity=".7"/>` + shine(28,31,1.7,3), genericDefs);
+  if (t === 'spice') return frame(`<path d="M24 52C29 42 26 33 31 26C35 21 35 14 32 9M31 26C39 27 43 23 43 17" stroke="#89502d" stroke-width="3" fill="none" stroke-linecap="round"/>` + leaf(32,11,-35,'#4b803e',.65) + leaf(41,18,120,'#5b8b42',.6) + dot(25,42,1.3,'#d6a15d',.8), genericDefs);
+  if (t === 'raisin') return icon('dried fig');
+  // Useful graceful fallback for new vocabulary: a marked botanical berry.
+  const hue = ['#b94751','#7d569e','#d18b39','#5c9650'][t.length % 4];
+  return frame(stem('M32 10Q31 18 32 24') + leaf(32,15,-30,'#4e813e',.8) + `<ellipse cx="32" cy="40" rx="12" ry="14" fill="${hue}" stroke="#633d43" stroke-width="1"/>` + shine(27,32,2,4) + `<text x="32" y="61" text-anchor="middle" font-size="4" fill="#4c4638">${esc(t)}</text>`, genericDefs);
+}
+
+function norm(term) {
+  return String(term == null ? '' : term).toLowerCase().trim().replace(/[’']/g,'').replace(/\s+/g,' ')
+    .replace(/^the /,'');
+}
+
+function flavourArt(term) {
+  return icon(term);
+}
+
+
+return flavourArt})()
+// Ordered examples from the illustrated lecture slides, grouped by horizontal position.
+const progressions={
+ 'Cabernet Sauvignon':['4 · p. 2','green pepper|mint|blackcurrant|black cherry'],
+ 'Merlot':['4 · p. 1','green pepper|strawberry|red cherry|black plum|blackberry'],
+ 'Syrah':['4 · p. 8','black pepper|blackberry|black cherry|liquorice'],
+ 'Chardonnay':['3 · p. 5','green apple,pear,lemon|peach|melon,banana,pineapple',['Cool','Moderate','Warm']],
+ 'Sauvignon Blanc':['3 · p. 7','green pepper,asparagus,grass|wet stones,gooseberry,green apple|lemon,peach,passion fruit'],
+ 'Riesling':['5 · p. 1','pear,green apple|lemon,blossom|apricot,peach|pineapple,mango|dried apricot'],
+ 'Sémillon':['2 · p. 8','green apple,grass,lemon|honey,raisin,hazelnut']
+}
+function picture(term){
+ const key=term.toLowerCase()
+ const extras={
+ 'wet stones':'<ellipse cx="20" cy="42" rx="17" ry="10" fill="#4b535c"/><ellipse cx="42" cy="33" rx="18" ry="12" fill="#939ba1"/><ellipse cx="22" cy="21" rx="14" ry="9" fill="#697982"/><path d="M14 20q4-5 12-4M33 31q6-6 14-4M10 41q4-4 10-4" fill="none" stroke="#dce7ed" stroke-linecap="round" stroke-width="3"/>',
+ 'liquorice':'<path d="M32 31c1-6 9-3 7 3-3 10-19 6-17-5 3-15 28-12 27 5-2 22-40 20-37-6 4-29 49-24 47 8Q57 55 32 58" stroke="#302432" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M13 26Q21 3 43 13M24 26Q30 16 43 24" stroke="#8c7785" fill="none" stroke-width="2"/>',
+ 'dried apricot':[0,1,2].map((n)=>'<g transform="translate('+[4,29,15][n]+' '+[8,12,31][n]+')"><path fill="#e5881b" stroke="#b45c18" d="M2 12Q4 0 19 2T31 18Q27 27 10 24T2 12"/><path d="M6 13Q12 19 25 10M9 7Q14 11 21 7" stroke="#ffc34c" stroke-width="3" fill="none" stroke-linecap="round"/></g>').join('')
+ }
+ return extras[key]?'<svg aria-hidden="true" viewBox="0 0 64 64">'+extras[key]+'</svg>':flavourArt(key)
+}
+function progression(g){
+ const name=labelOf(g),seq=progressions[name]
+ if(!seq)return ''
+ const ageing=name==='Sémillon'
+ const [start,end]=ageing?['Youthful','Fully developed']:name==='Riesling'?['Just ripe','Extra ripe']:['Least ripe','Most ripe']
+ const steps=seq[1].split('|')
+ return '<section class="evolution"><b>'+(ageing?'Wine ageing':'Grape ripeness')+'</b><div class="flow"><div class="axis"><span>'+start+'</span><i aria-hidden="true"></i><span>'+end+'</span></div><ol>'+steps.map((step,i)=>'<li>'+(seq[2]?'<strong>'+seq[2][i]+'</strong>':'')+'<div>'+step.split(',').map(t=>'<span>'+picture(t)+t+'</span>').join('')+'</div></li>').join('')+'</ol></div><footer>Session '+seq[0]+'</footer></section>'
+}
+
 const grapes=[["Cabernet Sauvignon", "BP", "Moderate\u2013warm", "High", "High", "Full", "Medium\u2013high", "Dry", "Blackcurrant, black cherry, green pepper", "Late ripening. Warm sites soften herbal notes and deepen black fruit.", "Often blended with Merlot. Oak can add cedar and toast. Firm examples develop tobacco with age.", "Compare Cabernet-led Pauillac with softer, Merlot-led Pomerol.", [0, 1, 2, 3, 4, 5, 36, 74, 75, 76, 77, 78, 79, 83, 84, 85, 88, 89, 93, 99, 100, 104]], ["Merlot", "BP", "Moderate\u2013warm", "Medium", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Plum, red cherry, blackberry", "Ripens earlier than Cabernet Sauvignon. Cooler sites give red fruit, warmer ones riper black plum.", "Softens Bordeaux blends. Oak adds spice and mature examples can show forest floor.", "Look for Merlot on Bordeaux\u2019s Right Bank, especially Pomerol and Saint-\u00c9milion.", [0, 4, 5, 6, 7, 36, 74, 75, 76, 83, 85, 88, 89, 100, 104]], ["Pinot Noir", "BP", "Cool\u2013moderate", "High", "Low\u2013medium", "Light\u2013medium", "Medium", "Dry", "Strawberry, raspberry, red cherry", "Thin skins and early ripening suit cooler sites. Excess heat can dull its delicate fruit.", "Gentle extraction preserves finesse. Oak can add spice and ageing brings mushroom. Also used in sparkling wine.", "Pale colour and low tannin distinguish it from Nebbiolo despite their shared acidity.", [13, 16, 18, 19, 20, 21, 74, 75, 80, 81, 82, 86, 90, 91, 102, 103, 105, 106, 107, 131]], ["Syrah/Shiraz", "BP", "Moderate\u2013warm", "Medium\u2013high", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Blackberry, black pepper, violet", "Moderate sites favour pepper and violet. Heat brings riper, sometimes jammy fruit.", "Oak can add vanilla. Concentrated wines develop leather and savoury meat notes. Often blended with Grenache.", "Compare Northern Rh\u00f4ne Syrah with fuller Barossa Shiraz. Both names refer to one grape.", [29, 31, 32, 33, 34, 35, 36, 37, 83, 88, 93, 94, 98, 101, 104, 109, 111, 127, 132]], ["Chardonnay", "WP", "Cool\u2013warm", "Medium\u2013high", "\u2013", "Medium\u2013full", "Medium\u2013high", "Dry", "Apple, lemon, peach, pineapple", "Cool sites retain citrus and acidity. Warmer vineyards give stone and tropical fruit.", "Malolactic conversion can add butter, lees add texture and oak adds vanilla. Also makes sparkling wine.", "Compare lean Chablis with richer Meursault. Butter comes from winemaking.", [13, 16, 17, 20, 22, 23, 24, 25, 36, 74, 75, 76, 80, 81, 83, 86, 88, 90, 91, 93, 97, 100, 102, 103, 104, 106]], ["Pinot Grigio/Pinot Gris", "WP", "Cool\u2013moderate", "Medium\u2013high", "\u2013", "Light\u2013full", "Medium\u2013high", "Dry\u2013sweet", "Lemon, pear, peach, spice", "Early picking preserves acidity. Later picking can bring riper fruit, higher sugar and more weight.", "Often made in inert vessels. Late-harvest Alsace examples can be rich and sweet.", "Compare light, dry Delle Venezie with fuller Alsace Pinot Gris. The grape has pink-grey skins.", [14, 15, 58, 59, 60]], ["Riesling", "WP", "Cool\u2013moderate", "High", "\u2013", "Light\u2013medium", "Low\u2013medium", "Dry\u2013sweet", "Lime, green apple, peach, blossom", "Cool sites preserve acidity through long ripening. Riper grapes give peach and apricot.", "Usually unoaked. Fermentation can stop with sugar remaining. Age may bring honey and petrol.", "High acidity persists even in sweet wines. Trocken means dry.", [14, 15, 39, 40, 41, 95, 96]], ["Sauvignon Blanc", "WP", "Cool\u2013moderate", "High", "\u2013", "Light\u2013medium", "Medium", "Dry", "Gooseberry, grass, lime, passion fruit", "Cool conditions accentuate green aromas. More ripeness brings tropical fruit.", "Usually fermented cool in stainless steel and drunk young. Bordeaux blends with S\u00e9millon can see oak.", "Connect Sancerre and Pouilly-Fum\u00e9 with Sauvignon Blanc, not Pouilly-Fuiss\u00e9.", [0, 4, 5, 8, 9, 11, 12, 83, 86, 88, 91, 92, 97, 106, 108]], ["Gamay", "BR", "Cool\u2013moderate", "High", "Low", "Light\u2013medium", "Medium", "Dry", "Raspberry, red cherry, violet", "Early ripening suits Beaujolais. Lower yields can produce more concentrated fruit.", "Whole bunches and carbonic techniques can bring banana or bubblegum. Some crus can age.", "Fleurie is a Beaujolais cru. Look for fragrant red fruit and little tannin.", [26, 27, 28]], ["Grenache/Garnacha", "BR", "Warm", "Low\u2013medium", "Low\u2013medium", "Full", "High", "Dry", "Strawberry, raspberry, white pepper", "Late ripening and drought tolerance suit hot, dry vineyards. Sugar can rise quickly.", "Makes pale ros\u00e9 or generous reds. Syrah adds colour and tannin. Age may bring dried fruit.", "Pale colour can accompany high alcohol. Compare Provence ros\u00e9 with Southern Rh\u00f4ne reds.", [33, 34, 35, 36, 37, 38, 44, 45, 47, 48, 98, 109, 110, 111, 132]], ["Tempranillo", "BR", "Moderate\u2013warm", "Medium", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Red cherry, plum, blackberry", "Ripens relatively early. Altitude and cool nights help retain freshness in inland Spain.", "Oak ageing can add vanilla and coconut. Mature wines develop leather and dried fruit.", "Rioja ageing terms describe maturation. Ribera del Duero also relies on Tempranillo.", [44, 45, 46, 113]], ["Nebbiolo", "BR", "Moderate", "High", "High", "Full", "High", "Dry", "Red cherry, rose, violet", "Late ripening makes sunny, well-exposed hillside sites valuable in Piemonte.", "Long maturation softens tannin. Age can bring tar, truffle and dried flowers.", "Barolo and Barbaresco are pale yet strongly tannic. Compare Barbera.", [52, 53, 54]], ["Barbera", "BR", "Moderate\u2013warm", "High", "Low\u2013medium", "Medium\u2013full", "Medium\u2013high", "Dry", "Sour cherry, plum, blackberry", "Retains lively acidity even as sugars rise in warm sites.", "Fresh versions see little oak. Barrel ageing can add spice and structure.", "Darker colour and lower tannin than Nebbiolo, despite equally bright acidity.", [52, 55]], ["Sangiovese", "BR", "Moderate\u2013warm", "High", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Sour cherry, red plum, dried herbs", "Late ripening benefits from sunny slopes. Cooler hills preserve tart cherry fruit.", "Often matured in oak. Age can add leather and earthy notes.", "Link Chianti Classico and Brunello di Montalcino to the same grape.", [67, 68, 69, 115]], ["Corvina", "BR", "Moderate", "High", "Low\u2013medium", "Light\u2013full", "Medium\u2013high", "Dry\u2013sweet", "Red cherry, plum, dried fig", "Fresh grapes give lively red fruit. Drying harvested bunches concentrates sugar and flavour.", "A key Valpolicella blending grape. Dried grapes make powerful Amarone or sweet Recioto.", "Amarone is usually dry. Recioto della Valpolicella retains sugar.", [58, 62, 63, 64]], ["Montepulciano", "BR", "Moderate\u2013warm", "Medium\u2013high", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Black plum, blackberry, spice", "Long warm seasons help this late-ripening grape achieve ripe tannins.", "Deeply coloured reds range from fruity, early-drinking styles to concentrated oak-aged wines.", "Montepulciano d\u2019Abruzzo names a grape. Vino Nobile di Montepulciano names a Tuscan town.", [71, 117]], ["Zinfandel/Primitivo", "BR", "Warm", "Medium", "Medium\u2013high", "Full", "High", "Dry", "Blackberry, plum, raisin", "Berries ripen unevenly, so dried and fresh fruit can appear together.", "Rich reds may gain oak spice. White Zinfandel is a lighter, often medium-sweet ros\u00e9.", "The structure here describes red Zinfandel. Primitivo is its Italian name.", [73, 74, 75, 76]], ["Pinotage", "BR", "Moderate\u2013warm", "Medium", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Plum, blackberry, red cherry", "Early ripening allows rich fruit in sunny South African vineyards.", "Made in juicy or concentrated styles. Toasted oak can bring coffee and chocolate notes.", "A crossing of Pinot Noir and Cinsault. Look for it in Cape blends.", [88, 89]], ["Carmen\u00e8re", "BR", "Warm", "Medium", "Medium\u2013high", "Medium\u2013full", "Medium\u2013high", "Dry", "Black plum, blackberry, green pepper", "Needs a long season. Underripe fruit can taste distinctly leafy.", "Often blended with other Bordeaux grapes. Oak adds spice to ripe examples.", "Chile\u2019s Central Valley is the key association. Herbal notes can persist alongside ripe fruit.", [83, 85, 120]], ["Malbec", "BR", "Moderate\u2013warm", "Medium\u2013high", "Medium\u2013high", "Full", "Medium\u2013high", "Dry", "Black plum, blackberry, violet", "High-altitude Mendoza combines sunshine with cooler nights that preserve acidity.", "Often bottled alone. Oak can add toast and vanilla. Concentrated examples can age.", "Look for deep purple colour and ripe black fruit from Mendoza.", [87]], ["Chenin Blanc", "WR", "Cool\u2013warm", "High", "\u2013", "Light\u2013full", "Low\u2013high", "Dry\u2013sweet", "Apple, quince, pear, pineapple", "Retains acidity through ripening. Warm sites give tropical fruit and noble rot can concentrate sugar.", "Can be sparkling, dry or sweet. Oak adds texture and age brings honey and wax.", "Vouvray and South African Chenin show the range of this grape.", [10, 88, 89, 108]], ["S\u00e9millon", "WR", "Moderate\u2013warm", "Medium\u2013high", "\u2013", "Light\u2013full", "Low\u2013high", "Dry\u2013sweet", "Lemon, apple, wax, honey", "Early picking in the Hunter Valley retains acidity. Mist and dry afternoons favour noble rot in Sauternes.", "Blended with Sauvignon Blanc in Bordeaux. Unoaked Hunter wines can develop toast with age.", "Toast does not always indicate oak. Contrast dry Hunter Valley and sweet Sauternes.", [0, 4, 5, 8, 100, 101]], ["Viognier", "WR", "Moderate\u2013warm", "Low\u2013medium", "\u2013", "Full", "High", "Dry", "Apricot, peach, honeysuckle", "Needs enough ripeness to develop its perfume, by which point acidity can be low.", "Sometimes receives oak or lees contact. Often best young. Small amounts can accompany Syrah.", "Condrieu is white. Nearby C\u00f4te R\u00f4tie is red and can include Viognier.", [29, 30, 36, 109]], ["Gew\u00fcrztraminer", "WR", "Cool\u2013moderate", "Low\u2013medium", "\u2013", "Full", "High", "Dry\u2013sweet", "Lychee, rose, ginger", "Cool sites help retain acidity in this aromatic pink-skinned grape.", "Usually made without prominent oak. Late harvesting can give sweet, intensely perfumed wines.", "Distinguish from Riesling by lower acidity, greater weight and rose perfume.", [14, 15]], ["Verdicchio", "WR", "Moderate", "High", "\u2013", "Light\u2013medium", "Medium", "Dry", "Lemon, green apple, almond", "Adriatic influence helps retain freshness in the hills of Marche.", "Often fermented in inert vessels. More concentrated wines can develop nutty complexity.", "Castelli di Jesi points to Verdicchio in Marche.", [70, 116]], ["Cortese", "WR", "Moderate", "High", "\u2013", "Light\u2013medium", "Medium", "Dry", "Lemon, green apple, pear", "Sunny slopes help ripening while retaining crisp acidity in Piemonte.", "Generally made without obvious oak and enjoyed young for freshness.", "Gavi is a white wine from Cortese in a region also famous for red Nebbiolo.", [52, 57]], ["Garganega", "WR", "Moderate", "Medium\u2013high", "\u2013", "Medium", "Medium", "Dry\u2013sweet", "Pear, peach, lemon, almond", "Late ripening benefits from a long autumn. Hillside sites can retain freshness.", "The main grape in Soave. Dried grapes give sweet Recioto di Soave. Better dry wines can age.", "Distinguish white Recioto di Soave from red Recioto della Valpolicella.", [58, 65, 66]], ["Fiano", "WR", "Moderate\u2013warm", "Medium\u2013high", "\u2013", "Medium\u2013full", "Medium\u2013high", "Dry", "Peach, pear, citrus, hazelnut", "Elevation in inland Campania moderates southern Italian heat.", "Often made to retain fruit. With age it can develop honey and toasted nut aromas.", "Fiano di Avellino is a southern Italian white with both weight and freshness.", [72, 118]], ["Albari\u00f1o", "WR", "Moderate", "High", "\u2013", "Light\u2013medium", "Medium", "Dry", "Lemon, grapefruit, peach, blossom", "Thick skins help in damp Atlantic Galicia. Maritime influence preserves freshness.", "Usually fermented without obvious oak. Lees contact can give a rounder texture.", "R\u00edas Baixas is in north-west Spain on the Atlantic coast.", [43, 112]], ["Furmint", "WR", "Moderate", "High", "\u2013", "Medium\u2013full", "Low\u2013high", "Dry\u2013sweet", "Apple, quince, apricot, honey", "Late ripening and susceptibility to noble rot suit the autumn mists of Tokaj.", "Makes dry wines as well as sweet Tokaji Asz\u00fa. Botrytis concentrates sugars and flavours.", "High acidity balances the intense sweetness of Asz\u00fa.", [42]], ["Meunier/Pinot Meunier", "BS", "Cool", "High", "Low", "Light\u2013medium", "Medium", "Usually dry", "Red apple, red berries, plum", "Late budding helps avoid spring frost. Relatively early ripening suits Champagne.", "Usually pressed gently for pale juice. Adds fruit to blends. Bottle ageing on lees can bring brioche.", "A black grape can make white Champagne. Structure describes the sparkling style.", [13]], ["Moscato/Muscat", "WS", "Moderate\u2013warm", "Medium", "\u2013", "Light", "Low", "Sweet", "Grape, orange blossom, peach", "Timely picking keeps freshness and the fresh-grape perfume.", "For Asti, cooling stops tank fermentation early, retaining sweetness and low alcohol.", "Asti is sweet and sparkling. Muscat is a family of grapes. Here the focus is Moscato Bianco.", [52, 56]], ["Glera", "WS", "Moderate", "Medium\u2013high", "\u2013", "Light", "Medium", "Dry\u2013medium dry", "Pear, green apple, blossom", "Cooler hillside sites favour fresh fruit and delicate floral aromas.", "Prosecco usually gets its bubbles in a pressurised tank with little yeast ageing.", "Prosecco Extra Dry is sweeter than Brut. Think fresh pear rather than toast.", [58, 60, 61]]]
 let viewed=0,other=1,comparing=false,colour='',tier='',grapeQuiz=false
 const kinds={P:'Principal',R:'Regionally important',S:'Sparkling focus'}
@@ -1173,7 +1339,7 @@ function flavourLabels(g){
   groups.get(family).push(term)
  }
  return '<b>Aromas & flavours</b><div class="aromas">'+[...groups].map(([[name,tint],terms])=>
-  '<div style="--tint:'+tint+'"><strong>'+name+'</strong><div>'+terms.map(t=>'<span>'+t+'</span>').join('')+'</div></div>'
+  '<div style="--tint:'+tint+'"><strong>'+name+'</strong><div>'+terms.map(t=>'<span>'+picture(t)+t+'</span>').join('')+'</div></div>'
  ).join('')+'</div>'
 }
 
@@ -1211,6 +1377,7 @@ function renderGrapes(){
  if(comparing)fields.forEach((name,n)=>row(g=>'<b>'+name+'</b><strong>'+g[n+2]+'</strong>','stat'))
  else row(g=>'<div class=stats>'+fields.map((name,n)=>'<div><b>'+name+'</b><strong>'+g[n+2]+'</strong></div>').join('')+'</div>')
  row(flavourLabels)
+ if(ids.some(i=>progressions[labelOf(grapes[i])]))row(g=>progression(g)||'<p class=vnote>No ripening sequence shown in the lecture for this variety.</p>')
  row(g=>'<b>Growing conditions</b><p>'+g[9]+'</p>')
  row(g=>'<b>Winemaking & ageing</b><p>'+g[10]+'</p>')
  row(g=>'<b>Remember for the exam</b><p>'+g[11]+'</p>','cue')
@@ -1536,8 +1703,8 @@ fitRegions(data.filter(r=>r.k==='France'))
 show()
 applyLayers()
 const save=$('saveOffline'),statusText=$('downloadStatus')
-const storeName='wine-atlas-90e60dc2a447'
-const version='90e60dc2a447'
+const storeName='wine-atlas-ef742b251760'
+const version='ef742b251760'
 if('serviceWorker' in navigator&&'caches' in window){
  const service=navigator.serviceWorker
  let refreshing=false
