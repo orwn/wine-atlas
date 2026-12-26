@@ -883,6 +883,34 @@ header #tabs{display:flex;order:-1;width:100%;min-width:0}
 @container (max-width:175px){.flow ol{padding-bottom:44px}.flow li span{font-size:12px}.flow svg{height:27px;width:27px}}
 @media(max-width:600px){.pair .evolution{padding:6px}.pair .aromas span{font-size:13px;flex-wrap:wrap}.pair .aromas svg{width:30px;height:30px}}
 
+.frNotes{font-size:14px;line-height:1.5}
+.frScope,.frSources{font-size:12px;color:#4b6259;margin:0 0 12px}
+.frSources{margin:14px 0}.frSources a{display:inline-block;padding:3px 0}
+.frNotes .course{margin-bottom:10px}
+.frNotes .vlinks{margin:4px 0 12px}
+.frSection{border-top:1px solid #e1dfd5;font-size:14px}
+.frSection>summary{font-weight:650;cursor:pointer;padding:12px 0;color:#28574e}
+.frSection[open]>summary{color:#70203b}
+.frSection p{margin:0 0 12px}
+.frNotes .aromas{gap:5px;margin:6px 0 14px}
+.frNotes .aromas span{font-size:13px;padding:4px 8px 4px 3px;gap:2px}
+.frNotes .aromas svg{width:32px;height:32px}
+.frFruit b{letter-spacing:1px;font-size:10px}
+.frChoices{display:flex;gap:4px;flex-wrap:wrap;padding:0 0 10px}
+.frChoices button,.frTable button{padding:7px;font-size:13px;line-height:1.3}
+.frChoices [aria-pressed=true]{background:#28574e;color:white}
+.frTable>div,.frFork{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.frTable>div>span{padding:7px;background:#f4ecef;font-size:13px;overflow-wrap:anywhere;border-bottom:2px solid #fffdf8}
+.frTable>div>span+span{background:#e9f0ea}
+.frTable button{width:100%;margin:8px 0 14px}
+.frPath{margin-bottom:12px;text-align:center;font-size:13px}
+.frPath span,.frPath em{display:block}
+.frPath span{background:#f2ebe1;padding:7px;border-radius:7px;font-weight:600}
+.frPath em{font:18px system-ui;color:#762443}
+.frSection .soil{margin-top:10px}
+@media(max-width:980px){.frChoices button,.frTable button{min-height:42px}.frNotes .frSources a{padding:6px 2px}}
+@media print{#paper .frNotes details{display:block}#paper .frNotes button,#paper .frChoices,#paper .frSources a{display:none}#paper .frNotes,#paper .frSection{font-size:10pt}#paper .frSection{break-inside:avoid}}
+
 
 #saveArea{display:flex;align-items:center;gap:10px;margin:22px 0 14px;flex-wrap:wrap}
 #downloadStatus,details{font-size:13px}
@@ -1024,7 +1052,12 @@ function soilNotes(r){
  const domain=new URL(r.soil.url).hostname.replace(/^www[.]/,'')
  return '<div class="soil"><b>Soil type</b><p>'+r.soil.text+'</p><a href="'+r.soil.url+'" target="_blank" rel="noopener">Regional reference · '+domain+'</a></div>'
 }
-function notes(r){return courseClimate(r)+'<div class="meanTemp"><strong>'+tempText(r)+'</strong> · WorldClim growing-season mean<div>'+seasonText(r)+' · 1970–2000 · '+(r.meanScope||(r.point?'Point estimate at the map marker':'Mapped area average, including land outside vineyards'))+'</div></div><b>Grapes & style</b><p>'+r.g+'</p>'+soilNotes(r)+'<details class="siteNote"><summary>Additional site notes · independent</summary><p>'+r.a+'</p></details>'}
+function notes(r){
+ const measurements='<div class="meanTemp"><strong>'+tempText(r)+'</strong> · WorldClim growing-season mean<div>'+seasonText(r)+' · 1970–2000 · '+(r.meanScope||(r.point?'Point estimate at the map marker':'Mapped area average, including land outside vineyards'))+'</div></div>'
+ const extra=measurements+soilNotes(r)
+ if(french.has(data.indexOf(r)))return frenchNotes(r,extra)
+ return courseClimate(r)+measurements+'<b>Grapes & style</b><p>'+r.g+'</p>'+soilNotes(r)+'<details class="siteNote"><summary>Additional site notes · independent</summary><p>'+r.a+'</p></details>'
+}
 let areaFocus=null
 function focusPlace(k,groups,r,context){
  if(!groups.length&&!r&&!context)return travelTo(k)
@@ -1087,6 +1120,7 @@ function speaker(key,card=false){
 }
 
 function statusLine(){
+ showFrenchGroup()
  const bar=$('status')
  bar.replaceChildren()
  if(!current&&!areaFocus)return
@@ -1284,8 +1318,11 @@ function grapeLinks(r){
  if(!r||hidden)return
  const links=document.createElement('div')
  links.className='vlinks'
- for(const [i,g] of grapes.entries()){
-  if(!g[12].includes(data.indexOf(r))&&!g[0].split('/').some(n=>norm(r.g).includes(norm(n))))continue
+ const course=french.get(data.indexOf(r))
+ const choices=course?course.grape.map(n=>grapes.findIndex(g=>g[0].split('/').includes(n))):grapes.map((g,i)=>i)
+ for(const i of choices){
+  const g=grapes[i]
+  if(!course&&!g[12].includes(data.indexOf(r))&&!g[0].split('/').some(n=>norm(r.g).includes(norm(n))))continue
   const b=document.createElement('button')
   b.textContent=labelOf(g)+' ↗'
   b.onclick=()=>{
@@ -1296,7 +1333,11 @@ function grapeLinks(r){
   }
   links.append(b)
  }
- if(links.childElementCount)$('info').querySelector('.soil')?.before(links)
+ if(links.childElementCount){
+  const slot=$('info').querySelector('.frGrapes')
+  if(slot)slot.replaceWith(links)
+  else $('info').querySelector('.soil')?.before(links)
+ }
 }
 function matches(){
  const q=norm($('vsearch').value.trim())
@@ -1415,11 +1456,126 @@ function setupGrapes(){
  }
 }
 
+// French course notes. References use PDF page numbers, including the cover.
+// Each shared profile explicitly identifies its scope. IDs are the atlas row numbers.
+const french=new Map()
+function lesson(ids,grape,style,flavours,place,cellar,label,diagram,slides,pages,related){
+ for(const i of ids)french.set(i,{grape:grape.split('|'),style,flavours,place,cellar,label,diagram:diagram.split('|'),slides,pages,related})
+}
+lesson([0],'Merlot|Cabernet Sauvignon|Sauvignon Blanc|Sémillon','Regional reds often lean towards Merlot. Whites include fresh dry blends and concentrated sweet wines.','Dry white example:green apple,grass','In rainy years, gravel drains readily and holds warmth. That helps late-ripening Cabernet Sauvignon.','Merlot can soften a firm red blend. In white blends, Sémillon adds body and helps the wine age.','Bordeaux Supérieur has stricter production rules than Bordeaux. Both can draw grapes from across the region.','Left Bank|Cabernet Sauvignon|Right Bank|Merlot','4 pp. 2–5 · 3 p. 8','40 48 49',[1,6,8])
+lesson([1,2,3],'Cabernet Sauvignon|Merlot','Left Bank red blend. The best examples combine high acidity and high tannin with concentrated fruit.','Cabernet Sauvignon cues:blackcurrant,black cherry,green pepper','Gravel sheds water and retains heat. Cabernet Sauvignon can still struggle to ripen in a cool year.','More Merlot can soften the blend in a cooler vintage. Concentrated, oak-matured reds can develop earthy aromas over many years.','A place name identifies origin. Grand Cru Classé identifies a classified château. Cru Bourgeois is a separate Médoc designation.','Gravel|Drainage and warmth|Cabernet ripens','4 pp. 1–5','47 48 49',[6,7,0])
+lesson([4,5],'Cabernet Sauvignon|Merlot|Sauvignon Blanc|Sémillon','Two Left Bank styles. Reds often favour Cabernet Sauvignon. Dry whites have more concentration than basic white Bordeaux.','White blend · development:honey,hazelnut','Both appellations are on the Left Bank. Gravel helps Cabernet Sauvignon ripen in moderate Bordeaux.','In white blends Sauvignon Blanc brings freshness and Sémillon adds body. Better examples often see oak and can develop nutty, honeyed notes in bottle.','The same appellation can appear on a red or a dry white. Check the colour before choosing the grapes.','Sauvignon Blanc|Sémillon|Dry white blend','3 p. 8 · 4 pp. 2–5','34 40 48',[0,8,2])
+lesson([6,7],'Merlot|Cabernet Sauvignon','Right Bank red blend. Outstanding examples are full-bodied with intense black fruit.','Ripe Merlot cues:black plum,blackberry','With less stone in the soils, late-ripening Cabernet Sauvignon can struggle. Merlot is usually the leading grape.','Oak can add cedar and smoke. With bottle age, dried fruit and tobacco can emerge.','Saint-Émilion Grand Cru is an appellation with stricter rules. Grand Cru Classé is a château classification.','Ripe Merlot|Oak spice|Dried fruit and tobacco','4 pp. 1–5','47 48 49',[2,1,0])
+lesson([8],'Sémillon|Sauvignon Blanc','Sweet, full-bodied white with high acidity and medium to high alcohol.','Fruit and development:apricot,honey,raisin','Noble rot needs damp conditions for infection followed by dry weather. Sémillon is particularly susceptible.','Water loss concentrates sugars. Oak may add smoke or vanilla. Over years, honey, dried fruit and caramel can develop.','Sauternes indicates sweet Bordeaux. Compare it with the dry white blends of Graves.','Noble rot|Water loss|Concentrated juice|Sweet wine','2 pp. 8–9 · 3 p. 1','34 40',[4,5,10])
+lesson([108],'Chenin Blanc|Sauvignon Blanc','Compare two high-acid whites. Sauvignon Blanc is usually dry, while Chenin Blanc also makes sweet and sparkling wines.','Chenin Blanc across ripeness:apple,peach,pineapple','In the cool Loire, extra ripening can change Chenin Blanc from fresh apple to stone and tropical fruit.','Vouvray usually avoids strong oak. The best examples gain honey and dried fruit with age. Sauvignon Blanc is generally chosen for youthful freshness.','Vouvray points to Chenin Blanc. White Sancerre and Pouilly-Fumé point to Sauvignon Blanc.','Vouvray|Chenin Blanc|Sancerre|Sauvignon Blanc','3 pp. 7–8','33 39 40',[10,11,9])
+lesson([9],'Sauvignon Blanc','The course example is a straightforward, fruity white, usually less expensive than Sancerre.','Sauvignon Blanc cues:apple,grass,green pepper','Touraine is a Loire appellation. Cooler conditions suit the freshness and green aromas of Sauvignon Blanc.','Neutral vessels help preserve the grape’s perfume. Single-variety Sauvignon Blanc is usually enjoyed young.','Touraine is the value example in the Loire Sauvignon Blanc comparison.','Cool Loire|Fresh fruit|Drink young','3 pp. 7–8','39 40',[11,12,10])
+lesson([10],'Chenin Blanc','High acidity across dry, off-dry, medium, sweet and sparkling styles.','From dry to sweeter styles:apple,peach,pineapple','Chenin Blanc can become extra ripe even in the cool Loire. Noble rot can concentrate sweeter wines.','Usually unoaked to keep the fruit fresh. Fine examples can develop honey and dried fruit as they age.','Demi-Sec indicates an off-dry or medium style here. Vouvray alone does not specify sweetness.','Dry · apple|Demi-Sec|Sweet · ripe fruit','','33',[11,9,8])
+lesson([11,12],'Sauvignon Blanc','The white wines are dry and high in acidity, with green fruit and herbaceous aromas.','Typical white wine:apple,grass,asparagus,wet stones','Both are in the cool Loire. Sauvignon Blanc is the sole white grape in these two appellations.','Neutral vessels preserve aroma. Strong oak can mask the fruit and most examples are best enjoyed young.','Pouilly-Fumé is Loire Sauvignon Blanc. Pouilly-Fuissé is Burgundy Chardonnay.','Sauvignon Blanc|Neutral vessel|Fresh aromas','3 pp. 7–8','39 40',[25,9,10])
+lesson([13],'Chardonnay|Pinot Noir|Meunier','High-acid sparkling wine. Brut tastes dry, while Demi-Sec has noticeably more sweetness.','Lees ageing:bread,biscuit','The cool climate of northern France favours low-alcohol, high-acid base wines.','The second fermentation traps carbon dioxide in the bottle. Yeast breakdown during lees ageing adds bready aromas. Riddling gathers the sediment and disgorgement removes it.','Non-vintage blends can combine years for consistency. Dosage adjusts sweetness before the final cork goes in.','Base wine|Bottle fermentation|Lees ageing|Disgorgement|Dosage','7 pp. 7–8','69 70',[10,16])
+lesson([14,15],'Riesling|Pinot Gris|Gewürztraminer','Alsace Riesling is typically dry, medium-bodied and high in acidity. Pinot Gris is often fuller. Gewürztraminer is intensely aromatic.','Alsace Riesling example:lemon,peach,apricot','The Vosges shelter vineyards from rain. East and south-east slopes catch morning sun. Dry autumns allow longer ripening.','Riesling can retain freshness over decades. Gewürztraminer is usually unoaked to preserve its perfume. Late picking can increase sweetness.','Alsace commonly names the grape. Grand Cru identifies a specific vineyard. Vendanges Tardives means late harvest.','Vosges shelter|Sunny autumn|Longer ripening','5 pp. 1–2 · 7 pp. 1–2','29 30 43 44',[14,15,10])
+lesson([16],'Pinot Noir|Chardonnay','Regional red Bourgogne is usually light to medium in body with low tannin and high acidity. Chardonnay ranges from lean to rich.','Red Bourgogne example:red cherry,strawberry','Northern Chablis is cooler than the Côte d’Or and Mâconnais. Slope and aspect affect the warmth available to vines.','Regional reds emphasise youthful fruit. More concentrated wines can stand up to oak and develop complexity in bottle.','Premier Cru accompanies a village name. A Grand Cru vineyard has its own appellation.','Regional|Village|Premier Cru|Grand Cru','2 pp. 5–6 · 3 pp. 5–6','18 19 20 38 39',[17,18,22])
+lesson([17],'Chardonnay','Dry white. Cool-climate Chardonnay typically shows fresh acidity, green fruit and citrus.','Cool-climate cues:green apple,pear,lemon','Frost threatens low ground, where cold air gathers. Sunny slopes facing south or south-west help grapes ripen.','Usually unoaked. Subtle oak is possible at top sites. Grand Cru wines have greater concentration and ageing potential than ordinary village wines.','Chablis is a village-level appellation. Look for Premier Cru and Grand Cru on wines from higher-ranked sites.','Slope|Less frost exposure|Better ripening','3 pp. 5–6','37 38 39',[22,23,25])
+lesson([18,19,20,21],'Pinot Noir','Village red Burgundy. Pinot Noir typically has pale to medium colour, high acidity and low to medium tannin.','Pinot Noir cues:red cherry,strawberry,raspberry','Vineyards with a favourable slope and aspect receive more warmth. Small site differences matter in Burgundy.','Heavy oak can overwhelm delicate red fruit. Village wines usually have more concentration than regional Bourgogne and the best can age.','The village name narrows the origin. Premier Cru can follow it, sometimes with a vineyard name. Grand Cru vineyards have their own appellations.','Regional|Village|Premier Cru|Grand Cru','2 pp. 5–6','18 19 20',[16,26,22])
+lesson([22,23],'Chardonnay','Côte de Beaune white Burgundy. Concentrated Chardonnay with added texture from winemaking.','Development in bottle:hazelnut','The Côte de Beaune is the main Chardonnay area within the moderate Côte d’Or. Better exposure helps hillside vineyards ripen.','Barrel fermentation or maturation and lees contact add weight and complexity. The best wines can develop hazelnut and mushroom with age.','Both are village names. Compare these styles with the typically unoaked wines of Chablis.','Chardonnay|Oak and lees|Richer texture','3 pp. 5–6','38 39',[17,24,25])
+lesson([24],'Chardonnay','Fruity white Burgundy, usually straightforward and mostly unoaked.','Mâcon cues:lemon,peach,melon','The Mâconnais lies in southern Burgundy and has a moderate climate.','Winemakers often preserve fresh fruit without prominent barrel flavours. Compare the more concentrated wines of Pouilly-Fuissé.','Mâcon is the regional example. Pouilly-Fuissé is a village appellation within the Mâconnais.','Moderate climate|Ripe fruit|Little oak','3 pp. 5–6','38 39',[25,17])
+lesson([25],'Chardonnay','Concentrated white Burgundy with stone and tropical fruit.','Chardonnay examples:peach,pineapple','Steep east and south-east slopes in the Mâconnais give vines favourable exposure.','Oak fermentation or ageing is common and adds body and complexity. Compare with the simpler fruit-led style of Mâcon.','Remember the final word. Fuissé points to Chardonnay in Burgundy, Fumé to Sauvignon Blanc in the Loire.','Favourable slope|Concentrated fruit|Oak complexity','3 pp. 5–6','39 40',[12,24,17])
+lesson([26,27,28],'Gamay','Fresh red fruit and low tannin. Body and concentration vary with the appellation.','Gamay examples:red berries,banana','Flat, fertile land in the south supports large crops. In the north, sunny slopes and good drainage help grapes ripen.','Gentle tannin extraction preserves a soft style. Some techniques add banana or confectionery notes. Oak aromas are unusual.','Beaujolais covers the region. Villages narrows the source. Ten crus have their own appellations, including Fleurie.','Beaujolais|Villages|Cru · Fleurie','','54 55',[26,27,28])
+lesson([109],'Syrah|Grenache|Viognier','Compare northern Syrah with southern Grenache blends. Condrieu is the northern white example.','Northern Syrah example:black pepper,blackberry','The narrow, moderate northern valley opens into a warmer, flatter landscape towards the Mediterranean.','Syrah is the only black variety for northern appellation reds. In southern blends it adds colour and tannin to Grenache.','A cru can carry its own place name. Look for Hermitage in the north and Châteauneuf-du-Pape in the south.','North · moderate|Syrah|South · warm|Grenache blends','4 pp. 8–10 · 5 p. 7','44 51 52 56',[29,35,30])
+lesson([29,31,32],'Syrah','Northern Rhône red. Syrah gives deeply coloured wines with black fruit and firm tannins.','Moderate-climate Syrah:black pepper,blackberry,black cherry','Steep sites with good exposure help Syrah ripen in the moderate northern valley.','Oak maturation can soften tannin. Concentrated Syrah can develop leather, earth and dried fruit with bottle age.','Hermitage and Crozes-Hermitage are different appellations. Côte Rôtie is also a northern cru.','Moderate north|Syrah|Pepper and black fruit','4 pp. 7–10','51 52',[31,32,29,35])
+lesson([30],'Viognier','Typically dry, medium to full in body, high in alcohol and low to medium in acidity.','Viognier cues:blossom,peach,apricot','Condrieu is the Northern Rhône’s course example for a single-variety Viognier.','Neutral vessels can protect floral aromas. Subtle oak can add vanilla without dominating the perfume.','Condrieu is white. Nearby Côte Rôtie is red, even when a little Viognier joins the Syrah.','Viognier|Floral perfume|Stone fruit','7 p. 2 · 4 p. 8','44 52',[29,11])
+lesson([33,34,35],'Grenache|Syrah','Southern Rhône blends combine Grenache’s red fruit with the colour and tannin of Syrah.','Grenache cues:strawberry,red plum,white pepper','The valley widens and flattens towards the Mediterranean. Warm conditions allow Grenache to ripen.','Simple blends often avoid oak. The most concentrated examples can gain savoury complexity in bottle.','Côtes du Rhône is the broad regional name. Villages is more selective. Châteauneuf-du-Pape is a cru.','Regional|Villages|Cru · Châteauneuf-du-Pape','5 pp. 6–7','51 55 56',[33,34,35,31])
+lesson([36],'Chardonnay|Sauvignon Blanc|Merlot|Cabernet Sauvignon|Syrah','A range of single-variety reds and whites. The IGP spans many styles and quality levels.','Ripe Chardonnay example:peach,pineapple','Warm conditions suit ripe fruit. Higher, cooler sites are especially valuable for Sauvignon Blanc.','The IGP gives producers flexibility to bottle single varieties. Compare a varietal Syrah with the blended reds of Minervois.','IGP is the French term for a protected geographical indication. AOC and AOP indicate protected origin.','Pays d’Oc|IGP|Varietal examples','3 pp. 5–8 · 4 pp. 2, 8','18 38 40 48 52',[37,132])
+lesson([37],'Syrah|Grenache','A southern red blend. Grenache gives body and red fruit, while Syrah adds dark fruit, colour and tannin.','Blend components:strawberry,blackberry','The warm Languedoc-Roussillon climate helps Grenache accumulate sugar.','Blending combines the generosity of ripe Grenache with the structure of Syrah.','Minervois is the named AOC example. Compare the varietal wines sold as Pays d’Oc IGP.','Grenache|Syrah|Blended red','4 p. 8 · 5 p. 7','51 52 56',[36,33,38])
+lesson([38,110],'Grenache','Pale, dry rosé is the signature style. Grenache is often part of a blend.','Grenache grape cues:strawberry,red cherry','The lecture places Provence on the Mediterranean coast. Côtes de Provence supplies much of the region’s rosé.','Short contact with black grape skins limits colour extraction. Rosé is rarely matured in oak.','Provence is the region. Côtes de Provence is the appellation highlighted for dry rosé.','Black grapes|Brief skin contact|Pale rosé','5 pp. 6–7','28 29 55 56',[38,110,37])
+lesson([111,132],'Grenache|Syrah','Regional example from the course: Grenache and Syrah in the reds of Minervois.','Regional blend example:red cherry,blackberry','The warm south suits Grenache. Cooler sites at altitude can suit Sauvignon Blanc.','The course contrasts southern appellation blends with single-variety Pays d’Oc IGP wines.','AOP and AOC are French designations of protected origin. IGP is a different geographical category.','Minervois|AOC blend|Pays d’Oc|IGP varietal','3 pp. 5–7 · 4 p. 8 · 5 p. 7','18 38 40 52 56',[37,36])
+// Local distinctions are given only where the course makes them.
+function localNote(id,change){french.set(id,{...french.get(id),...change})}
+localNote(26,{style:'Light, simple red with fresh fruit and low tannin. Usually best drunk young.'})
+localNote(27,{style:'More body and flavour intensity than basic Beaujolais. Northern slopes help ripen Gamay.'})
+localNote(28,{style:'A Beaujolais cru. The crus show the most structure and concentration, and some can develop in bottle.'})
+localNote(29,{place:'Steep, stony slopes improve exposure at the northern limit of Syrah ripening. Working these slopes is costly.',cellar:'Some growers ferment a little white Viognier with Syrah to add floral perfume. The wine remains red.',grape:['Syrah','Viognier'],related:[30,31,32]})
+localNote(31,{place:'Hermitage occupies a steep, south-facing hillside. Its red wines typically reach very good or outstanding quality.'})
+localNote(32,{place:'The appellation is larger and flatter than Hermitage. Its wines tend to be less intense, less complex and less expensive.'})
+localNote(33,{style:'Simple, medium-bodied red with red fruit and spice. Usually made to drink young.'})
+localNote(34,{style:'A step up from regional Côtes du Rhône in flavour intensity and complexity.'})
+localNote(35,{style:'Full-bodied red with high alcohol. Fine examples develop dried fruit, earth and meat with age.',place:'Warmth helps Grenache ripen. Stones store heat and release it as temperatures fall.'})
+localNote(15,{place:'Grand Cru vineyards occupy particular sites, often on steep east- or south-east-facing slopes in the Vosges foothills.',label:'Grand Cru identifies the vineyard. Vendanges Tardives describes late harvest. The two terms can appear together.'})
+localNote(38,{related:[37,33]})
+localNote(110,{related:[37,35]})
+localNote(14,{related:[15,10]})
+localNote(132,{style:'Wider region only. The course uses Minervois for its red blend example and does not give Languedoc AOP a separate tasting profile.'})
+function frPicture(t){
+ if(t==='bread'||t==='biscuit'){
+  const drawing=t==='bread'?'<path d="M10 30Q4 8 31 8T54 30V54H10Z" fill="#f6d396" stroke="#ae632f" stroke-width="5"/><path d="M19 27Q14 17 31 17" stroke="#fff6dc" stroke-width="4" fill="none"/>':'<circle cx="32" cy="32" r="25" fill="#d99646" stroke="#915321" stroke-width="3"/><circle cx="32" cy="32" r="19" fill="#eeb967" stroke="#fff1be" stroke-dasharray="3 3"/>'+[21,32,43].map(x=>[23,32,41].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="2" fill="#995620"/>').join('')).join('')
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+drawing+'</svg>'
+ }
+ return picture(t)
+}
+const frTitle=i=>i===28?'Fleurie':data[i].n.split(' • ').pop()
+function frAromas(s){
+ const [title,items]=s.split(':')
+ return '<div class="frFruit"><b>'+title+'</b><div class="aromas">'+items.split(',').map(t=>{
+  const tint=flavourGroups.find(a=>a[2].split('|').includes(t))?.[1]||({bread:'#efdeb9',biscuit:'#efdeb9',melon:'#ffda78',asparagus:'#bce6c9','wet stones':'#e5e7e4'}[t]||'#eee9df')
+  return '<span style="--tint:'+tint+'">'+frPicture(t)+t+'</span>'
+ }).join('')+'</div></div>'
+}
+function frGraphic(i,f){
+ const paired=[0,108,109,111,132].includes(i)
+ const step=x=>'<span>'+x+'</span>'
+ const contents=paired?[0,2].map(n=>'<div>'+step(f.diagram[n])+'<em>↓</em>'+step(f.diagram[n+1])+'</div>').join(''):f.diagram.map(step).join('<em>↓</em>')
+ return '<div class="frPath '+(paired?'frFork':'')+'">'+contents+'</div>'
+}
+function frCompare(a,b){
+ const columns=[a,b]
+ const body=(fn)=>'<div>'+columns.map(i=>'<span>'+fn(i,french.get(i))+'</span>').join('')+'</div>'
+ return '<div class="frTable">'+body(i=>'<strong>'+frTitle(i)+'</strong>')+body((i,f)=>f.grape.join(', '))+body((i,f)=>f.style)+body((i,f)=>f.place)+'<button data-jump="'+b+'">Locate '+frTitle(b)+' ↗</button></div>'
+}
+function frenchNotes(r,extras){
+ const i=data.indexOf(r),f=french.get(i)
+ const others=f.related.filter(j=>j!==i)
+ const section=(name,html,open=false)=>'<details class="frSection"'+(open?' open':'')+'><summary>'+name+'</summary>'+html+'</details>'
+ const scope=[1,2,3,4,5,6,7,18,19,20,21,22,23,38,110,132].includes(i)?'<div class="frScope">Shared course profile · '+({1:'Left Bank reds',2:'Left Bank reds',3:'Left Bank reds',4:'Graves and Pessac-Léognan',5:'Graves and Pessac-Léognan',6:'Right Bank reds',7:'Right Bank reds',22:'Côte de Beaune whites',23:'Côte de Beaune whites',38:'Provence rosé',110:'Provence rosé',132:'Languedoc-Roussillon'}[i]||'Village red Burgundy')+'</div>':''
+ const compare='<div class="frChoices">'+others.map((j,n)=>'<button data-other="'+j+'" aria-pressed="'+(n===0)+'">'+frTitle(j)+'</button>').join('')+'</div><div class="frResult">'+frCompare(i,others[0])+'</div>'
+ const sources=(f.slides?'Lecture PDF · '+f.slides+'<br>':'')+'WSET Level 2 session plans · '+f.pages.split(' ').map(p=>'<a target="_blank" rel="noopener" href="https://www.wsetglobal.com/media/13022/wset_l2wines_sessionplans_en_may2023_issue2.pdf#page='+p+'">p. '+(p-1)+'</a>').join(' · ')
+ return '<div class="frNotes" data-focus="'+i+'">'+scope+courseClimate(r)+'<b>Key grapes</b><div class="frGrapes">'+f.grape.join(' · ')+'</div>'+
+ section('Tasting profile','<p>'+f.style+'</p>'+frAromas(f.flavours),true)+
+ section('Compare places',compare)+section('Vineyard & climate','<p>'+f.place+'</p>')+
+ section('Winemaking & ageing','<p>'+f.cellar+'</p>')+
+ section('Study diagram & label clues',frGraphic(i,f)+'<p>'+f.label+'</p>')+
+ '<div class="frSources">'+sources+'</div>'+section('Independent data · soil & temperature',extras)+'</div>'
+}
+$('info').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-other],button[data-jump]')
+ if(!b)return
+ if(b.dataset.jump){focusPlace('France',[],data[+b.dataset.jump]);return}
+ const root=b.closest('.frNotes')
+ for(const q of root.querySelectorAll('[data-other]'))q.setAttribute('aria-pressed',String(q===b))
+ root.querySelector('.frResult').innerHTML=frCompare(+root.dataset.focus,+b.dataset.other)
+})
+// These names are navigation groups rather than additional appellations.
+const frenchGroups={
+ 'Côte de Nuits':['Pinot Noir is the focus here. Compare the two village names below with the broader Bourgogne label. A Premier Cru identifies a higher-ranked vineyard within a village.','Pinot Noir cues:strawberry,raspberry,red cherry',[18,19,16],'2 p. 6',19],
+ 'Côte de Beaune':['Look for both colours. The course pairs Beaune and Pommard with Pinot Noir, and Meursault and Puligny-Montrachet with Chardonnay. Lees contact and oak can add texture to the whites.','Pinot Noir cues:red cherry,strawberry',[20,21,22,23],'2 p. 6 · 3 p. 6',39],
+ 'Mâconnais':['In this moderate part of southern Burgundy, compare fresh, mostly unoaked Mâcon with more concentrated Pouilly-Fuissé from steep slopes. Both feature Chardonnay.','Mâcon example:lemon,peach,melon',[24,25],'3 p. 6',39],
+ 'Northern Rhône':['Moderate climate and a narrow river valley. Syrah is the black grape for appellation reds. Compare the steep slope of Hermitage with flatter Crozes-Hermitage, or explore white Viognier in Condrieu.','Syrah cues:black pepper,blackberry',[29,31,32,30],'4 pp. 8–10 · 7 p. 2',52],
+ 'Southern Rhône':['The valley opens out and the Mediterranean brings warmth. Grenache ripens well here. Follow the differences in body, intensity and ageing potential from regional blends to a cru.','Grenache cues:strawberry,red cherry,white pepper',[33,34,35],'5 pp. 6–7',56]
+}
+function showFrenchGroup(){
+ if(current||areaFocus?.k!=='France')return
+ const name=areaFocus.groups.at(-1),group=frenchGroups[name]
+ if(!group)return
+ const [note,fruit,ids,ref,p]=group
+ const title=areaFocus.context?.n||name
+ $('info').innerHTML='<small>France · '+(areaFocus.context?'Wider area · '+name:'Subregion')+'</small><h2>'+title+'</h2><div class="frNotes"><p>'+note+'</p>'+frAromas(fruit)+'<b>Explore the differences</b><div class="vlinks">'+ids.map(i=>'<button data-jump="'+i+'">'+frTitle(i)+' ↗</button>').join('')+'</div><div class="frSources">Lecture PDF · '+ref+'<br><a target="_blank" rel="noopener" href="https://www.wsetglobal.com/media/13022/wset_l2wines_sessionplans_en_may2023_issue2.pdf#page='+p+'">Level 2 session plans · p. '+(p-1)+'</a></div></div>'
+ if(pronunciations[title])$('info').querySelector('h2').after(speaker(title,true))
+ $('fold').textContent=compact.matches?title:'Study notes'
+}
+
 function show(){
 stopName()
 areaFocus=null
 statusLine()
-$('info').innerHTML=current?'<small>'+current.k+(current.group&&current.group!==current.n?' · '+current.group:'')+' · '+levels[current.level]+' · '+Math.abs(current.y).toFixed(1)+'° '+(current.y>0?'N':'S')+'</small><h2>'+current.n+'</h2>'+(hidden?'<p>Which grapes and soils are typical here? How does the climate affect ripening and wine style?</p><button class=wine id=reveal>Reveal answer</button>':notes(current)):rows.length?'<h2>Explore the map</h2><p>Select a region on the map or in the list to see its climate and grapes.</p>':'No matches. Try a different grape or country.'
+$('info').innerHTML=current?'<small>'+current.k+(current.group&&current.group!==current.n?' · '+current.group:'')+' · '+levels[current.level]+' · '+Math.abs(current.y).toFixed(1)+'° '+(current.y>0?'N':'S')+'</small><h2>'+current.n+'</h2>'+(hidden?'<p>Which grapes and styles are typical here? What clues does the label give you?</p><button class=wine id=reveal>Reveal answer</button>':notes(current)):rows.length?'<h2>Explore the map</h2><p>Select a region on the map or in the list to see its climate and grapes.</p>':'No matches. Try a different grape or country.'
 if(current)$('info').querySelector('h2').after(speaker(current.n,true))
 grapeLinks(current)
 if($('reveal'))$('reveal').onclick=()=>{hidden=false;show()}
@@ -1473,7 +1629,7 @@ for(const [id,d] of [['next',1],['prev',-1]])$(id).onclick=()=>{
  pick(target)
  zoomTo(target)
 }
-$('printBtn').onclick=()=>{$('paper').innerHTML=rows.map(r=>'<section><h2>'+r.n+' · '+r.k+'</h2>'+notes(r)+'</section>').join('');$('paper').querySelectorAll('.siteNote').forEach(el=>el.open=true);window.print()}
+$('printBtn').onclick=()=>{$('paper').innerHTML=rows.map(r=>'<section><h2>'+r.n+' · '+r.k+'</h2>'+notes(r)+'</section>').join('');$('paper').querySelectorAll('.siteNote,.frSection').forEach(el=>el.open=true);window.print()}
 setupLayout()
 setupGrapes()
 const levels=['Regional','Subregion','Local'],colors=['#bb6898','#a71062','#590b44']
@@ -1703,8 +1859,8 @@ fitRegions(data.filter(r=>r.k==='France'))
 show()
 applyLayers()
 const save=$('saveOffline'),statusText=$('downloadStatus')
-const storeName='wine-atlas-ef742b251760'
-const version='ef742b251760'
+const storeName='wine-atlas-7db83788e993'
+const version='7db83788e993'
 if('serviceWorker' in navigator&&'caches' in window){
  const service=navigator.serviceWorker
  let refreshing=false
